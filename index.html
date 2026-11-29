@@ -4185,7 +4185,7 @@ function openColorDetail(c, fromHistory) {
     trueSizeEl.style.display = 'flex';
     document.getElementById('cdTrueSizeCap').textContent = c.size + 'mm';
     const tsImg = document.getElementById('cdTrueSizeImg');
-    const tsCandidates = [c.thumb, c.thumbSmall, (c.images && c.images.length ? c.images[0] : ''), c.material, c.photo]
+    const tsCandidates = [c.sizeImg, c.thumb, c.thumbSmall, (c.images && c.images.length ? c.images[0] : ''), c.material, c.photo]
       .filter((u, i, a) => u && a.indexOf(u) === i);
     tsImg.style.display = '';
     tsImg.style.width = ''; // 前のアイテムの実寸補正が残らないよう、まず既定幅へ戻す

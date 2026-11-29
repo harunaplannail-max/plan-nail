@@ -589,6 +589,7 @@ module.exports = async (req, res) => {
           // パーツは透過の切り抜き画像なので、Googleの極小サイズ(320px)だと透明部分が黒く
           // 変換されることがある(新しく上げた画像で発生)。正しく透過される通常サイズを使う。
           thumbSmall: thumb || thumbSmall,
+          sizeImg: getProp(p,'実寸画像') || '', // 一粒の切り抜き(実寸欄専用)。写真サムネイルだと実寸が伝わらないアイテム用
           material: partImages[0] || '',
           images: images,
           mood: getProp(p,'ムード'),
