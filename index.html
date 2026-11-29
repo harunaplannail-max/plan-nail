@@ -430,6 +430,12 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 
 /* コラージュ画面はスクロール無しで全部を1画面に収める */
 .collage-overlay-full{align-items:stretch;padding:0;}
+.holo-entry-btn{position:absolute;right:12px;bottom:10px;z-index:5;background:none;border:none;border-bottom:1px solid rgba(255,255,255,.45);color:rgba(255,255,255,.85);font-family:'Special Elite','Kosugi',sans-serif;font-size:.68rem;letter-spacing:.28em;padding:2px 1px;cursor:pointer;text-shadow:0 2px 8px rgba(0,0,0,.8);}
+.holo-overlay{position:fixed;inset:0;z-index:9600;background:#08080d;opacity:0;pointer-events:none;transition:opacity .35s;touch-action:none;overscroll-behavior:none;}
+.holo-overlay.open{opacity:1;pointer-events:auto;}
+.holo-overlay canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+.holo-title{position:absolute;top:calc(14px + env(safe-area-inset-top));left:20px;font-family:'Special Elite','Kosugi',sans-serif;font-size:.8rem;letter-spacing:.34em;color:rgba(255,255,255,.55);pointer-events:none;}
+.holo-close{position:absolute;top:calc(10px + env(safe-area-inset-top));right:14px;z-index:2;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18);width:34px;height:34px;border-radius:50%;font-size:1.15rem;line-height:1;cursor:pointer;}
 .collage-top-btn{position:relative;background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;}
 .collage-top-btn svg{width:20px;height:20px;stroke:rgba(0,0,0,.6);stroke-width:2;fill:none;}
 #homeCollageBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:14px;z-index:8999;}
@@ -1184,6 +1190,7 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
   <div class="hero-window-frame"></div>
   <div class="hero-window-glass"></div>
   <h2 class="hero-window-title jitter-title" id="scatterEntryTitle" onclick="openScatter('ALL')" role="button" tabindex="0"></h2>
+  <button class="holo-entry-btn" onclick="openHoloWindow()" aria-label="ホロのタッチパネル窓を開く">HOLO</button>
 </div>
 
 <!-- ── SCATTER LANDING MENU ── -->
@@ -7684,6 +7691,153 @@ document.getElementById('topTapZone').addEventListener('click', () => {
     walk(document.body);
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
   }).catch(function(){});
+})();
+</script>
+
+<!-- ── HOLO TOUCH WINDOW (ホロフレークを指で触れる窓) ── -->
+<div id="holoOverlay" class="holo-overlay">
+  <canvas id="holoCanvas"></canvas>
+  <span class="holo-title">HOLO</span>
+  <button class="holo-close" onclick="closeHoloWindow()" aria-label="閉じる">×</button>
+</div>
+<script>
+(function () {
+  var overlay = document.getElementById('holoOverlay');
+  var canvas = document.getElementById('holoCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, dpr = 1, raf = 0, running = false;
+  var flakes = [];
+  var pointer = { x: -9999, y: -9999, vx: 0, vy: 0, down: false, lastX: 0, lastY: 0, lastT: 0 };
+  var HUES = [315, 335, 265, 220, 195, 160, 130, 45];
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function makeFlake(anywhere) {
+    var disc = Math.random() < 0.35;
+    var verts = [];
+    var n = disc ? 24 : (5 + (Math.random() * 3 | 0));
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2;
+      var rr = disc ? 1 : rand(0.62, 1.05);
+      verts.push({ x: Math.cos(a) * rr, y: Math.sin(a) * rr });
+    }
+    return {
+      x: rand(0, W), y: anywhere ? rand(0, H) : rand(-30, H * 0.4),
+      vx: rand(-6, 6), vy: rand(-4, 6),
+      r: rand(3.5, 13) * (Math.random() < 0.08 ? rand(1.5, 2.1) : 1),
+      hue: HUES[(Math.random() * HUES.length) | 0] + rand(-14, 14),
+      sat: rand(55, 95), light: rand(58, 78),
+      phase: rand(0, Math.PI * 2), flipSpeed: rand(0.4, 1.1),
+      rot: rand(0, Math.PI * 2), vr: rand(-0.25, 0.25),
+      verts: verts, glint: 0
+    };
+  }
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = overlay.clientWidth; H = overlay.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function step(now) {
+    if (!running) return;
+    var t = now / 1000;
+    ctx.clearRect(0, 0, W, H);
+    var pvx = pointer.vx, pvy = pointer.vy;
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      // ゆっくり漂う流れ
+      f.vx += Math.sin(t * 0.5 + f.phase) * 0.012;
+      f.vy += Math.cos(t * 0.4 + f.phase * 1.7) * 0.010 - 0.002;
+      // 指の動き: 近くのフレークを押し流し + 渦
+      var dx = f.x - pointer.x, dy = f.y - pointer.y;
+      var d2 = dx * dx + dy * dy, R = 135;
+      if (d2 < R * R) {
+        var d = Math.sqrt(d2) || 1;
+        var wgt = 1 - d / R;
+        f.vx += (pvx * 0.16 + (-dy / d) * wgt * 1.5 + (dx / d) * wgt * 0.7) * wgt * 3.2;
+        f.vy += (pvy * 0.16 + (dx / d) * wgt * 1.5 + (dy / d) * wgt * 0.7) * wgt * 3.2;
+        if (Math.random() < 0.05) f.glint = 1;
+      }
+      f.vx *= 0.94; f.vy *= 0.94;
+      var sp = Math.hypot(f.vx, f.vy), MAXS = 26;
+      if (sp > MAXS) { f.vx = f.vx / sp * MAXS; f.vy = f.vy / sp * MAXS; }
+      f.x += f.vx; f.y += f.vy; f.rot += f.vr * 0.016 + sp * 0.0016;
+      // 端で跳ね返る
+      if (f.x < -20) f.x = W + 20; if (f.x > W + 20) f.x = -20;
+      if (f.y < -20) f.y = H + 20; if (f.y > H + 20) f.y = -20;
+      // 描画: 薄いフレークがひっくり返る見え方 (scaleY) + 速度で色がずれるオーロラ感
+      var flip = Math.abs(Math.sin(f.phase + t * f.flipSpeed + sp * 0.05));
+      var sy = 0.18 + 0.82 * flip;
+      var hue = f.hue + Math.sin(t * 0.7 + f.phase) * 26 + sp * 1.6;
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      ctx.scale(1, sy);
+      ctx.beginPath();
+      for (var j = 0; j < f.verts.length; j++) {
+        var p = f.verts[j];
+        if (j === 0) ctx.moveTo(p.x * f.r, p.y * f.r); else ctx.lineTo(p.x * f.r, p.y * f.r);
+      }
+      ctx.closePath();
+      var g = ctx.createRadialGradient(-f.r * 0.35, -f.r * 0.35, f.r * 0.1, 0, 0, f.r * 1.15);
+      g.addColorStop(0, 'hsla(' + hue + ',' + f.sat + '%,' + Math.min(88, f.light + 18) + '%,0.95)');
+      g.addColorStop(0.55, 'hsla(' + (hue + 30) + ',' + f.sat + '%,' + f.light + '%,0.85)');
+      g.addColorStop(1, 'hsla(' + (hue + 65) + ',' + f.sat + '%,' + (f.light - 12) + '%,0.75)');
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.restore();
+      // キラッと光る瞬間
+      if (f.glint > 0.02) {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.globalAlpha = f.glint * 0.9;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.1;
+        var gr = f.r * 1.5 * f.glint;
+        ctx.beginPath();
+        ctx.moveTo(-gr, 0); ctx.lineTo(gr, 0);
+        ctx.moveTo(0, -gr); ctx.lineTo(0, gr);
+        ctx.stroke();
+        ctx.restore();
+        f.glint *= 0.90;
+      }
+    }
+    pointer.vx *= 0.80; pointer.vy *= 0.80;
+    raf = requestAnimationFrame(step);
+  }
+  function pointerPos(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    var p = pointerPos(e);
+    pointer.x = p.x; pointer.y = p.y; pointer.lastX = p.x; pointer.lastY = p.y;
+    pointer.down = true; pointer.lastT = performance.now();
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    var p = pointerPos(e);
+    var now = performance.now();
+    var dt = Math.max(1, now - pointer.lastT);
+    if (pointer.x > -999) {
+      pointer.vx = (p.x - pointer.lastX) / dt * 16;
+      pointer.vy = (p.y - pointer.lastY) / dt * 16;
+    }
+    pointer.x = p.x; pointer.y = p.y; pointer.lastX = p.x; pointer.lastY = p.y; pointer.lastT = now;
+  });
+  function pointerEnd() { pointer.down = false; pointer.x = -9999; pointer.y = -9999; }
+  canvas.addEventListener('pointerup', pointerEnd);
+  canvas.addEventListener('pointercancel', pointerEnd);
+  window.openHoloWindow = function () {
+    overlay.classList.add('open');
+    resize();
+    if (!flakes.length) { for (var i = 0; i < 130; i++) flakes.push(makeFlake(true)); }
+    if (!running) { running = true; raf = requestAnimationFrame(step); }
+  };
+  window.closeHoloWindow = function () {
+    overlay.classList.remove('open');
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+  };
+  window.addEventListener('resize', function () { if (running) resize(); });
 })();
 </script>
 </body>
