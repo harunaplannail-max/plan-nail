@@ -411,8 +411,12 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .cd-true-size-head{display:flex;align-items:baseline;gap:10px;}
 .cd-true-size-label{font-size:.72rem;letter-spacing:.14em;color:var(--gray-mid);}
 .cd-true-size-cap{font-size:1rem;color:var(--white);font-weight:600;letter-spacing:.03em;}
-.cd-true-size-box{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:center;min-width:44mm;min-height:20mm;}
+.cd-true-size-box{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:center;min-width:44mm;min-height:24mm;}
+.cd-true-size-stage{position:relative;width:12mm;height:16mm;flex:none;}
+.cd-nail{position:absolute;inset:0;width:100%;height:100%;display:block;}
 .cd-true-size-box img{width:11.54mm;height:auto;display:block;}
+.cd-true-size-stage img{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);}
+.cd-true-size-note{font-size:.62rem;color:var(--gray-mid);letter-spacing:.08em;}
 .cd-true-size-scale{display:flex;flex-direction:column;align-items:center;gap:3px;}
 .cd-true-size-bar{display:block;width:10mm;height:2px;background:var(--white);opacity:.9;border-radius:1px;}
 .cd-true-size-bar-label{font-size:.62rem;color:var(--gray-mid);letter-spacing:.08em;}
@@ -1717,8 +1721,9 @@ function menuLightboxNav(dir){ menuLbIndex=(menuLbIndex+dir+menuImages.length)%m
     </div>
     <div class="cd-true-size" id="cdTrueSize">
       <div class="cd-true-size-head"><span class="cd-true-size-label">実際の大きさ</span><span class="cd-true-size-cap" id="cdTrueSizeCap"></span></div>
-      <div class="cd-true-size-box"><img id="cdTrueSizeImg" alt="実際の大きさ"></div>
+      <div class="cd-true-size-box"><div class="cd-true-size-stage"><svg class="cd-nail" viewBox="0 0 120 160" aria-hidden="true"><path d="M60 3 C94 3 111 38 111 82 C111 126 91 157 60 157 C29 157 9 126 9 82 C9 38 26 3 60 3 Z" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.38)" stroke-width="2"/><path d="M60 3 C94 3 111 38 111 82 C111 90 110 98 108 105 C88 92 32 92 12 105 C10 98 9 90 9 82 C9 38 26 3 60 3 Z" fill="rgba(255,255,255,.10)"/><path d="M22 138 C36 148 84 148 98 138" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-linecap="round"/></svg><img id="cdTrueSizeImg" alt="実際の大きさ"></div></div>
       <div class="cd-true-size-scale"><span class="cd-true-size-bar"></span><span class="cd-true-size-bar-label">10mm</span></div>
+      <div class="cd-true-size-note">爪（幅12mm）と比べた大きさの目安です</div>
     </div>
     <div class="cd-body">
       <div class="cd-name-row"><h3 id="cdName" class="cd-name"></h3><span class="cd-maker-logo" id="cdMakerLogo" style="display:none;"><img id="cdMakerLogoImg" alt=""></span></div>
@@ -4185,6 +4190,8 @@ function openColorDetail(c, fromHistory) {
     trueSizeEl.style.display = 'flex';
     document.getElementById('cdTrueSizeCap').textContent = c.size + 'mm';
     const tsImg = document.getElementById('cdTrueSizeImg');
+    const nailEl = trueSizeEl.querySelector('.cd-nail');
+    if (nailEl) nailEl.style.display = '';
     const tsCandidates = [c.sizeImg, c.thumb, c.thumbSmall, (c.images && c.images.length ? c.images[0] : ''), c.material, c.photo]
       .filter((u, i, a) => u && a.indexOf(u) === i);
     tsImg.style.display = '';
@@ -4212,12 +4219,13 @@ function openColorDetail(c, fromHistory) {
         if (tsImg.__tsToken !== tsToken) return; // 別の詳細を開き直していたら古い読み込みは捨てる
         tsIdx++;
         if (tsIdx < tsCandidates.length) loadImgWithRetry(tsImg, tsCandidates[tsIdx], tsTryNext);
-        else tsImg.style.display = 'none'; // 画像だけ諦める(欄は残す)
+        else { tsImg.style.display = 'none'; if (nailEl) nailEl.style.display = 'none'; } // 画像だけ諦める(欄は残す)
       };
       loadImgWithRetry(tsImg, tsCandidates[0], tsTryNext);
       if (tsImg.complete && tsImg.naturalWidth) tsOnLoad(); // キャッシュ済みで load が発火しない場合
     } else {
       tsImg.style.display = 'none';
+      if (nailEl) nailEl.style.display = 'none';
     }
   } else {
     trueSizeEl.style.display = 'none';
