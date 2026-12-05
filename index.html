@@ -4226,7 +4226,7 @@ function openColorDetail(c, fromHistory) {
     }
     // 実寸画像(1粒画像)があるアイテムは、サイズ見本の横に「触れるホロ窓」を出す
     const holoBox = document.getElementById('cdHoloBox');
-    if (c.sizeImg && window.__cdHoloStart) { holoBox.style.display = 'block'; window.__cdHoloStart(c.sizeImg); }
+    if (c.sizeImg && window.__cdHoloStart) { holoBox.style.display = 'block'; window.__cdHoloStart(c.sizeImg, c.size); }
     else { holoBox.style.display = 'none'; if (window.__cdHoloStop) window.__cdHoloStop(); }
   } else {
     trueSizeEl.style.display = 'none';
@@ -7718,6 +7718,9 @@ document.getElementById('topTapZone').addEventListener('click', () => {
   var img = new Image();
   img.crossOrigin = 'anonymous';
   var imgUrl = '';
+  var sizeVal = null;
+  var drawW = 0; // 1粒の描画幅(px)。実寸(mm)×CSS px換算に、画像内の被写体範囲で補正した値
+  var PXMM = 96 / 25.4;
   var pieces = [];
   var pointer = { x: -9999, y: -9999, px: -9999, py: -9999, down: false };
 
@@ -7731,13 +7734,16 @@ document.getElementById('topTapZone').addEventListener('click', () => {
   }
   function makePieces() {
     pieces = [];
+    // 粒は全部、実際の大きさ(実寸)で描く。数が少ないと寂しいので面積から決める
+    var N = drawW > 0
+      ? Math.max(14, Math.min(110, Math.round(W * H / (drawW * drawW * 2.4))))
+      : 26;
     var base = Math.min(W, H) || 100;
-    var N = Math.max(16, Math.min(30, Math.round(W * H / 420)));
     for (var i = 0; i < N; i++) {
       pieces.push({
         x: Math.random() * W, y: Math.random() * H,
         vx: 0, vy: 0,
-        r: base * (0.05 + Math.random() * 0.075),
+        r: drawW > 0 ? drawW / 2 : base * (0.05 + Math.random() * 0.075),
         rot: Math.random() * 6.283,
         dr: Math.random() * 6.283
       });
@@ -7800,8 +7806,22 @@ document.getElementById('topTapZone').addEventListener('click', () => {
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
 
-  window.__cdHoloStart = function (url) {
+  window.__cdHoloStart = function (url, size) {
     if (url !== imgUrl) { imgUrl = url; img.src = url; }
+    sizeVal = size;
+    // まず「画像全体 ≒ 実寸」で仮置きし、被写体範囲が測れたら正確な幅に直す
+    var nums = (String(size == null ? '' : size).match(/\d+(\.\d+)?/g) || []).map(Number).filter(function (v) { return v > 0; });
+    drawW = nums.length ? Math.min.apply(null, nums) * PXMM : 0;
+    if (typeof probeSubjectBox === 'function' && typeof trueSizeImgWidthMm === 'function') {
+      probeSubjectBox(url, function (rec) {
+        if (imgUrl !== url) return; // 別のアイテムに切り替わっていたら捨てる
+        var mm = trueSizeImgWidthMm(sizeVal, rec);
+        if (mm != null && mm > 0) {
+          drawW = mm * PXMM;
+          for (var i = 0; i < pieces.length; i++) pieces[i].r = drawW / 2;
+        }
+      });
+    }
     resize();
     if (W > 0 && H > 0) makePieces(); else needMake = true;
     if (!running) { running = true; raf = requestAnimationFrame(step); }
