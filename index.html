@@ -25,7 +25,13 @@ body{color:var(--gray-light);font-family:'Inter','Kosugi',sans-serif;font-weight
      専用レイヤーを敷いて、透明なガラスカードだけがその上をスクロールしていく構成にする */
   background:#141417;}
 #fixedBg{position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(rgba(16,16,19,.68), rgba(16,16,19,.68)), url('assets/images/booking-bg.jpg') center/cover no-repeat;}
+  background:linear-gradient(rgba(16,16,19,.68), rgba(16,16,19,.68)), url('assets/images/booking-bg.jpg') center/cover no-repeat;
+  /* 光と逆方向にわずかにずれて、壁が奥にある感じ(奥行き)を出す。はみ出し防止に拡大 */
+  transform:scale(1.05) translate(calc(var(--bgx)*1px), calc(var(--bgy)*1px));}
+/* 画面全体にかかる細かいグレイン(実写の粒)。デジタルな平坦さを消す */
+#grainFx{position:fixed;inset:0;z-index:9990;pointer-events:none;opacity:.55;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:160px 160px;}
 
 /* NAV */
 nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content:center;align-items:center;padding:14px 28px;background:rgba(235,230,225,0.88);backdrop-filter:blur(16px);}
@@ -757,7 +763,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
   -webkit-backdrop-filter:blur(2.5px) saturate(172%) brightness(1.08) contrast(1.03);
   border:1px solid rgba(255,255,255,.17);
   box-shadow:
-    0 12px 42px rgba(0,0,0,.32),
+    calc(var(--shx)*1px) calc(var(--shy)*1px) 42px rgba(0,0,0,.32),
     inset 0 1.5px 2px rgba(255,255,255,.44),
     inset 0 -6px 12px -6px rgba(255,255,255,.3),
     inset 0 0 34px -12px rgba(0,0,0,.45);
@@ -847,7 +853,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
   backdrop-filter:blur(2.5px) saturate(172%) brightness(1.08) contrast(1.03);
   -webkit-backdrop-filter:blur(2.5px) saturate(172%) brightness(1.08) contrast(1.03);
   border:1px solid rgba(255,255,255,.17);
-  box-shadow:inset 0 1.5px 2px rgba(255,255,255,.4), 0 30px 60px -12px rgba(0,0,0,.65), 0 14px 22px -10px rgba(0,0,0,.55);
+  box-shadow:inset 0 1.5px 2px rgba(255,255,255,.4), 0 30px 60px -12px rgba(0,0,0,.65), calc(var(--shx)*1px) calc(var(--shy)*1px) 22px -10px rgba(0,0,0,.55);
   transition:box-shadow .35s;}
 .news-card.centered .news-inner{box-shadow:inset 0 1.5px 2px rgba(255,255,255,.45), 0 46px 80px -14px rgba(0,0,0,.75), 0 20px 30px -12px rgba(0,0,0,.6);}
 /* 床に落ちる影 */
@@ -918,7 +924,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
   backdrop-filter:blur(2.5px) saturate(172%) brightness(1.08) contrast(1.03);
   -webkit-backdrop-filter:blur(2.5px) saturate(172%) brightness(1.08) contrast(1.03);
   border:1px solid rgba(255,255,255,.17);
-  box-shadow:inset 0 1.5px 2px rgba(255,255,255,.4), 0 26px 50px -12px rgba(0,0,0,.6), 0 12px 20px -10px rgba(0,0,0,.5);
+  box-shadow:inset 0 1.5px 2px rgba(255,255,255,.4), 0 26px 50px -12px rgba(0,0,0,.6), calc(var(--shx)*1px) calc(var(--shy)*1px) 20px -10px rgba(0,0,0,.5);
   cursor:pointer;}
 .media-card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;}
 .media-card-noimg{width:100%;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:1.8rem;background:rgba(255,255,255,.03);}
@@ -940,7 +946,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 /* ── 光と押し心地(2026-12-06 Haruna: 両方やって) ──
    --lx/--ly は末尾のJSが端末の傾き・指の位置・待ち時間の漂いで更新する「光の位置」。
    ガラス面に当たる光が一緒に動いて見えるようにする */
-:root{--lx:30%;--ly:22%;}
+:root{--lx:30%;--ly:22%;--shx:6;--shy:11;--bgx:0;--bgy:0;}
 .glass-lam::after,.media-card::after,.news-inner::after,.btn-icon::after{
   content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:radial-gradient(240px circle at var(--lx) var(--ly), rgba(255,255,255,.13), rgba(255,255,255,0) 65%);
@@ -1151,6 +1157,7 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
 </head>
 <body>
 <div id="fixedBg"></div>
+<div id="grainFx"></div>
 <button id="homeCollageBtn" class="collage-top-btn" onclick="openFavorites()" aria-label="お気に入り"><svg viewBox="0 0 24 24"><path d="M12 21.35C7 17 2 12.6 2 8.5 2 5 4.5 3 7.5 3 9.5 3 11 4 12 5.5 13 4 14.5 3 16.5 3 19.5 3 22 5 22 8.5 22 12.6 17 17 12 21.35Z"/></svg><span class="nav-fav-badge"></span></button>
 
 <!-- loading -->
@@ -7982,6 +7989,11 @@ document.getElementById('topTapZone').addEventListener('click', () => {
     cx += (tx - cx) * .055; cy += (ty - cy) * .055;
     root.style.setProperty('--lx', cx.toFixed(1) + '%');
     root.style.setProperty('--ly', cy.toFixed(1) + '%');
+    // 影は光と逆側へ、背景の壁は光と逆方向へ少しだけ(同じ光源で全部つなぐ)
+    root.style.setProperty('--shx', ((50 - cx) * .30).toFixed(2));
+    root.style.setProperty('--shy', (9 + (50 - cy) * .16).toFixed(2));
+    root.style.setProperty('--bgx', ((50 - cx) * .16).toFixed(2));
+    root.style.setProperty('--bgy', ((44 - cy) * .16).toFixed(2));
   })();
 })();
 </script>
