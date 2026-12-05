@@ -946,10 +946,10 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
   background:radial-gradient(240px circle at var(--lx) var(--ly), rgba(255,255,255,.13), rgba(255,255,255,0) 65%);
 }
 .media-card[data-playing]::after{display:none;}
-/* 押すと沈んでバネで戻る */
-.glass-lam,.media-card,.btn-icon,.collage-top-btn{transition:transform .22s cubic-bezier(.34,1.8,.64,1);}
-.glass-lam:active,.media-card:active,.btn-icon:active{transform:scale(.96);}
-.collage-top-btn:active{transform:scale(.88);}
+/* 押すと静かに沈む(バネの跳ね返りは違和感があったため外した。2026-12-06) */
+.glass-lam,.media-card,.btn-icon,.collage-top-btn{transition:transform .15s ease-out;}
+.glass-lam:active,.media-card:active,.btn-icon:active{transform:scale(.98);}
+.collage-top-btn:active{transform:scale(.93);}
 /* Shorts専用の縦カード(9:16)。横スクロールの並びにストーリーズ感覚で収まる */
 .media-card.media-vertical{width:118px;}
 .media-card.media-vertical .media-thumb-wrap img{aspect-ratio:9/16;}
