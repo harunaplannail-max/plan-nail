@@ -7710,18 +7710,18 @@ document.getElementById('topTapZone').addEventListener('click', () => {
 </div>
 <script>
 /* ── HOLO TOUCH WINDOW engine ──
-   実物の3Dバブル(サックスブルー)の山積み写真から切り出した粒スプライトを
-   指でかき混ぜられる窓。写真の粒そのものが漂い、裏返りながら動く。 */
+   実物のホロを1粒ずつ切り出したスプライト（サイズ見本と同じ1粒画像）を
+   指でかき混ぜられる窓。粒は揺らめかず、そのまま漂って動く。 */
 (function () {
   var overlay = document.getElementById('holoOverlay');
   var canvas = document.getElementById('holoCanvas');
   if (!overlay || !canvas) return;
   var ctx = canvas.getContext('2d');
   var W = 0, H = 0, dpr = 1, raf = null, running = false;
-  var CELL = 96, COLS = 8, ROWS = 6;
+  var CELL = 120, COLS = 7, ROWS = 3;
   var sheet = new Image();
   sheet.crossOrigin = 'anonymous';
-  sheet.src = 'https://lh3.googleusercontent.com/d/1Vu3kbobkAHjOlpqTv4Dt_gVctGm1BHzq=w800-rp';
+  sheet.src = 'https://lh3.googleusercontent.com/d/19uhf886KvVW2mJfI6lyND6BQpPneCNxt=w900-rp';
   var pieces = [];
   var pointer = { x: -9999, y: -9999, px: -9999, py: -9999, down: false };
 
@@ -7741,9 +7741,7 @@ document.getElementById('topTapZone').addEventListener('click', () => {
         x: Math.random() * W, y: Math.random() * H,
         vx: 0, vy: 0,
         r: big ? 34 + Math.random() * 14 : 15 + Math.random() * 19,
-        rot: Math.random() * 6.283, rotV: (Math.random() - 0.5) * 0.004,
-        ph: Math.random() * 6.283,
-        fs: 0.5 + Math.random() * 0.9,
+        rot: Math.random() * 6.283,
         dr: Math.random() * 6.283
       });
     }
@@ -7766,22 +7764,17 @@ document.getElementById('topTapZone').addEventListener('click', () => {
         var d = Math.sqrt(d2), infl = 1 - d / R;
         f.vx += (dx / d) * infl * 0.9 + (-dy / d) * infl * 1.15 + pvx * infl * 0.24;
         f.vy += (dy / d) * infl * 0.9 + (dx / d) * infl * 1.15 + pvy * infl * 0.24;
-        f.rotV += infl * 0.006 * (Math.random() < 0.5 ? 1 : -1);
       }
       f.vx *= 0.94; f.vy *= 0.94;
       var sp = Math.sqrt(f.vx * f.vx + f.vy * f.vy);
       if (sp > 26) { f.vx = f.vx / sp * 26; f.vy = f.vy / sp * 26; sp = 26; }
       f.x += f.vx; f.y += f.vy;
-      f.rot += f.rotV + f.vx * 0.002;
-      f.rotV *= 0.97;
       if (f.x < -f.r) f.x = W + f.r; if (f.x > W + f.r) f.x = -f.r;
       if (f.y < -f.r) f.y = H + f.r; if (f.y > H + f.r) f.y = -f.r;
       if (sheet.complete && sheet.naturalWidth > 0) {
-        var flip = 0.30 + 0.70 * Math.abs(Math.sin(f.ph + t * f.fs + sp * 0.05));
         ctx.save();
         ctx.translate(f.x, f.y);
         ctx.rotate(f.rot);
-        ctx.scale(1, flip);
         ctx.drawImage(sheet, (f.cell % COLS) * CELL, ((f.cell / COLS) | 0) * CELL, CELL, CELL, -f.r, -f.r, f.r * 2, f.r * 2);
         ctx.restore();
       }
