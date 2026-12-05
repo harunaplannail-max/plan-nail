@@ -7134,10 +7134,13 @@ function renderMedia() {
     if (!m.url) return;
     const type = (m.mediaType || 'NOTE').toUpperCase();
     const ytId = type === 'YOUTUBE' ? youtubeIdOf(m.url) : null;
+    const isShort = ytId && /\/shorts\//.test(m.url || '');
+    // Shortsは縦サムネイル(oar2)に差し替える(自動取得のhqdefaultは横長で合わないため)
+    const thumbUrl = isShort && m.thumbnail ? m.thumbnail.replace('hqdefault.jpg', 'oar2.jpg') : m.thumbnail;
     const card = document.createElement('div');
     card.className = 'media-card';
-    const imgHtml = m.thumbnail
-      ? '<img loading="lazy" decoding="async" src="' + m.thumbnail + '" alt="' + (m.title || '') + '">'
+    const imgHtml = thumbUrl
+      ? '<img loading="lazy" decoding="async" src="' + thumbUrl + '" alt="' + (m.title || '') + '">'
       : '<div class="media-card-noimg">' + (type === 'YOUTUBE' ? '▶' : '📝') + '</div>';
     const badgeHtml =
       '<span class="media-type-badge ' + (type === 'YOUTUBE' ? 'youtube' : 'note') + '">' +
@@ -7147,7 +7150,7 @@ function renderMedia() {
     if (ytId) {
       // YouTube: その場で再生。サムネイル+▶をタップするとプレーヤーに切り替わる
       // Shorts(URLに/shorts/を含む)は縦カードにする
-      if (/\/shorts\//.test(m.url || '')) card.classList.add('media-vertical');
+      if (isShort) card.classList.add('media-vertical');
       card.innerHTML = '<div class="media-thumb-wrap">' + imgHtml +
         '<span class="media-play"><span>▶</span></span></div>' + badgeHtml + descHtml;
       card.addEventListener('click', () => {
