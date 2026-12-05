@@ -4522,6 +4522,8 @@ function openMakerPopup(makerName) {
     breakName(cell.querySelector('.series-sw-code'), item.name, 11);
     cell.onclick = () => { closeSeriesPopup(); openColorDetail(item); };
     gridEl.appendChild(cell);
+    const mim = cell.querySelector('img.series-sw-img');
+    if (mim) applyPopupStoneScale(cell, mim, src, extractSizeMetric(item.size));
   });
   document.getElementById('seriesOverlay').classList.add('open');
 }
@@ -4607,6 +4609,8 @@ function openSeriesPopup(seriesName) {
       if (showPartSize && sz != null) codeEl.append(document.createTextNode(' · ' + sz + 'mm'));
       cell.onclick = () => { closeSeriesPopup(); openColorDetail(part); };
       gridEl.appendChild(cell);
+      const pim = cell.querySelector('img.series-sw-img');
+      if (pim) applyPopupStoneScale(cell, pim, src, sz);
     });
     document.getElementById('seriesOverlay').classList.add('open');
     return;
@@ -5635,6 +5639,31 @@ function applyChartStoneScale(el, img, src, sizeMm, targetOverride) {
     return;
   }
   probeSubjectBox(src, applyRec);
+}
+// シリーズ/メーカー一覧(.series-sw, aspect 3/4)でも、チャートと同じ実測スケールで
+// 石の大きさを揃える。サムネイルの焼き込みスケールがバラバラ(同じ画像の使い回し等)
+// でも、DBのサイズ(mm)から測り直すので相対サイズが崩れない (2026-12-05 Haruna指摘)
+function applyPopupStoneScale(el, img, src, sizeMm) {
+  if (!src || !(sizeMm > 0)) return;
+  const target = chartStoneTarget(sizeMm);
+  probeSubjectBox(src, rec => {
+    if (!rec) return;
+    if (!el.contains(img)) return;
+    const fw = rec.r - rec.l, fh = rec.b - rec.t;
+    if (!(fw > 0) || !(fh > 0) || !(rec.nw > 0) || !(rec.nh > 0)) return;
+    const ar = rec.nw / rec.nh;
+    const dw = Math.min(1, ar / 0.75);
+    const dh = dw / ar;
+    const longAxis = Math.max(fw * dw, fh * dh);
+    if (!(longAxis > 0)) return;
+    const s = Math.min(8, target / longAxis);
+    if (!isFinite(s) || !(s > 0)) return;
+    const dx = ((rec.l + rec.r) / 2 - 0.5) * dw;
+    const dy = ((rec.t + rec.b) / 2 - 0.5) * dh;
+    const tx = -s * dx * 100;
+    const ty = -s * dy * 0.75 * 100;
+    img.style.transform = 'translate(' + tx.toFixed(2) + '%, ' + ty.toFixed(2) + '%) scale(' + s.toFixed(3) + ')';
+  });
 }
 // NEW IN / OUT OF STOCK のステータス一覧専用の表示倍率: フルサイズのネイルチップと
 // 混在する一覧では実寸比だとパーツが点になって見えないため、チャートより強めに
