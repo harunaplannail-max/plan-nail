@@ -495,7 +495,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 #svdDesc{white-space:pre-line;}
 .cd-name-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;}
 .cd-name-row .cd-name{margin:0;}
-.cd-maker-logo{flex:0 0 auto;background:#fff;border-radius:7px;padding:5px 9px;line-height:0;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+.cd-maker-logo{flex:0 0 auto;background:#fff;border-radius:7px;padding:5px 9px;line-height:0;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer;}
 .cd-maker-logo img{height:15px;width:auto;display:block;}
 .cd-series-block{padding:12px 20px 0;}
 .cd-series-name{display:inline-block;font-size:.9rem;color:var(--white,#fff);text-decoration:underline;cursor:pointer;}
@@ -4056,7 +4056,12 @@ function openColorDetail(c, fromHistory) {
   document.getElementById('cdMaker').textContent = c.maker || c.tag || '—';
   const mlEl = document.getElementById('cdMakerLogo');
   const mlUrl = (!isTrendItem && c.maker && typeof MAKER_LOGOS !== 'undefined') ? MAKER_LOGOS[c.maker] : null;
-  if (mlUrl) { document.getElementById('cdMakerLogoImg').src = mlUrl; mlEl.style.display = 'block'; } else { mlEl.style.display = 'none'; }
+  if (mlUrl) {
+    document.getElementById('cdMakerLogoImg').src = mlUrl;
+    mlEl.style.display = 'block';
+    // メーカーロゴをタップすると、そのメーカーのアイテム一覧(カラー+パーツ)が出る
+    mlEl.onclick = (e) => { e.stopPropagation(); openMakerPopup(c.maker); };
+  } else { mlEl.style.display = 'none'; mlEl.onclick = null; }
   document.getElementById('cdCategoryLabel').textContent = isTrendItem ? 'ムード' : 'カテゴリ';
   document.getElementById('cdCategory').textContent = c.category || '—';
   document.getElementById('cdMoodRow').style.display = 'none';
@@ -4487,6 +4492,40 @@ function closeColorDetail() {
 // ── シリーズポップアップ(メーカーのシリーズもの一覧) ──
 // 全色リストのうち、商材DBに未登録の色は薄いグレーで「欠番」として残す。
 // タップすると色番号がその場でNOT AVAILABLE⇄取扱なしにトグル表示される(色自体は覆わない)。
+// ── メーカーポップアップ(シリーズポップアップの枠を使い回す) ──
+// 詳細ポップアップのメーカーロゴをタップすると、そのメーカーの
+// カラー+パーツを全部並べる。タップで各アイテムの詳細へ (2026-12-05 Haruna)
+function openMakerPopup(makerName) {
+  if (!makerName) return;
+  const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ja');
+  const members = notionMaterials.filter(m => m.maker === makerName).sort(byName)
+    .concat(notionParts.filter(p => p.maker === makerName).sort(byName));
+  document.getElementById('seriesName').textContent = makerName;
+  const descEl = document.getElementById('seriesDesc');
+  descEl.textContent = '';
+  descEl.style.display = 'none';
+  const imgsEl = document.getElementById('seriesImages');
+  imgsEl.innerHTML = '';
+  imgsEl.style.display = 'none';
+  imgsEl.onscroll = null;
+  document.getElementById('seriesImgDots').innerHTML = '';
+  const gridEl = document.getElementById('seriesGrid');
+  gridEl.innerHTML = '';
+  members.forEach(item => {
+    const cell = document.createElement('div');
+    cell.className = 'series-sw';
+    const src = item.thumbSmall || item.thumb;
+    const inner = src
+      ? `<img class="series-sw-img" loading="lazy" decoding="async" src="${src}" alt="">`
+      : `<div class="series-sw-fill" style="background-color:${item.css || '#cccccc'}"></div>`;
+    cell.innerHTML = inner + '<span class="series-sw-code"></span>';
+    breakName(cell.querySelector('.series-sw-code'), item.name, 11);
+    cell.onclick = () => { closeSeriesPopup(); openColorDetail(item); };
+    gridEl.appendChild(cell);
+  });
+  document.getElementById('seriesOverlay').classList.add('open');
+}
+
 function openSeriesPopup(seriesName) {
   // シリーズ専用DBは持たず、同じシリーズ名の商材の中で「シリーズ全色リスト」が
   // 入力されている代表1件から、全色リスト・説明文・画像を拝借する
