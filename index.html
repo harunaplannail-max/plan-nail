@@ -937,6 +937,19 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .media-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;}
 .media-play span{width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1rem;padding-left:3px;}
 .media-embed{width:100%;aspect-ratio:16/9;border:none;display:block;background:#000;}
+/* ── 光と押し心地(2026-12-06 Haruna: 両方やって) ──
+   --lx/--ly は末尾のJSが端末の傾き・指の位置・待ち時間の漂いで更新する「光の位置」。
+   ガラス面に当たる光が一緒に動いて見えるようにする */
+:root{--lx:30%;--ly:22%;}
+.glass-lam::after,.media-card::after,.news-inner::after,.btn-icon::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(240px circle at var(--lx) var(--ly), rgba(255,255,255,.13), rgba(255,255,255,0) 65%);
+}
+.media-card[data-playing]::after{display:none;}
+/* 押すと沈んでバネで戻る */
+.glass-lam,.media-card,.btn-icon,.collage-top-btn{transition:transform .22s cubic-bezier(.34,1.8,.64,1);}
+.glass-lam:active,.media-card:active,.btn-icon:active{transform:scale(.96);}
+.collage-top-btn:active{transform:scale(.88);}
 /* Shorts専用の縦カード(9:16)。横スクロールの並びにストーリーズ感覚で収まる */
 .media-card.media-vertical{width:118px;}
 .media-card.media-vertical .media-thumb-wrap img{aspect-ratio:9/16;}
@@ -7937,6 +7950,39 @@ document.getElementById('topTapZone').addEventListener('click', () => {
     pointer.down = false;
     pieces = [];
   };
+})();
+</script>
+
+<script>
+// 光のエンジン(2026-12-06): 端末の傾き・指の位置で --lx/--ly を動かし、
+// 入力が無い間はゆっくり漂わせる。ガラス面のハイライトが連動する。
+(function(){
+  var root = document.documentElement;
+  var tx = 30, ty = 22, cx = 30, cy = 22, lastInput = 0, t0 = performance.now();
+  function clamp(v){ return v < 4 ? 4 : (v > 96 ? 96 : v); }
+  window.addEventListener('pointermove', function(e){
+    tx = clamp(e.clientX / window.innerWidth * 100);
+    ty = clamp(e.clientY / window.innerHeight * 100);
+    lastInput = performance.now();
+  }, {passive:true});
+  window.addEventListener('deviceorientation', function(e){
+    if (e.gamma == null || e.beta == null) return;
+    tx = clamp(50 + e.gamma * 1.1);
+    ty = clamp(44 + (e.beta - 45) * 1.1);
+    lastInput = performance.now();
+  }, {passive:true});
+  (function loop(){
+    requestAnimationFrame(loop);
+    var now = performance.now();
+    if (now - lastInput > 3500) {
+      var t = (now - t0) / 1000;
+      tx = 50 + Math.sin(t * .32) * 26;
+      ty = 34 + Math.cos(t * .26) * 13;
+    }
+    cx += (tx - cx) * .055; cy += (ty - cy) * .055;
+    root.style.setProperty('--lx', cx.toFixed(1) + '%');
+    root.style.setProperty('--ly', cy.toFixed(1) + '%');
+  })();
 })();
 </script>
 
