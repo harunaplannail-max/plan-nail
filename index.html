@@ -4073,18 +4073,16 @@ function openColorDetail(c, fromHistory) {
   // シリーズ全色の横スクロール帯 (2026-11-25 Haruna)。シリーズ名ごと画像のすぐ下に出す
   const sBlock = document.getElementById('cdSeriesBlock');
   const sNameEl = document.getElementById('cdSeriesName');
-  if (!isTrendItem) {
+  if (!isTrendItem && c.series) {
     sBlock.style.display = 'block';
-    if (c.series) {
-      sNameEl.textContent = c.series;
-      sNameEl.onclick = (e) => { e.stopPropagation(); openSeriesPopup(c.series); };
-      seriesRow.style.display = 'none';
-    } else {
-      sNameEl.textContent = '';
-      sNameEl.onclick = null;
-    }
+    sNameEl.textContent = c.series;
+    sNameEl.onclick = (e) => { e.stopPropagation(); openSeriesPopup(c.series); };
+    seriesRow.style.display = 'none';
   } else {
+    // シリーズ無しのアイテムには帯自体を出さない (2026-12-05 Haruna)
     sBlock.style.display = 'none';
+    sNameEl.textContent = '';
+    sNameEl.onclick = null;
   }
   const strip = document.getElementById('cdSeriesStrip');
   strip.innerHTML = '';
@@ -4109,8 +4107,7 @@ function openColorDetail(c, fromHistory) {
       });
     }
   }
-  if (!isTrendItem && !c.series) stripMembers = [c];
-  if (stripMembers.length >= 2 || (!c.series && stripMembers.length === 1)) {
+  if (stripMembers.length >= 2) {
     strip.style.display = 'flex';
     stripMembers.forEach(m => {
       const b = document.createElement('button');
