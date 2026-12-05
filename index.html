@@ -943,10 +943,10 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .media-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;}
 .media-play span{width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1rem;padding-left:3px;}
 .media-embed{width:100%;aspect-ratio:16/9;border:none;display:block;background:#000;}
-/* ── 光と押し心地(2026-12-06 Haruna: 両方やって) ──
-   --lx/--ly は末尾のJSが端末の傾き・指の位置・待ち時間の漂いで更新する「光の位置」。
-   ガラス面に当たる光が一緒に動いて見えるようにする */
-:root{--lx:30%;--ly:22%;--shx:6;--shy:11;--bgx:0;--bgy:0;}
+/* ── 光(2026-12-06) ──
+   --lx/--ly は固定の「光の位置」。傾き連動はiOSの許可ダイアログが要るため不採用
+   (Haruna: 許可は聞かない、光は静止でいい)。光源の方向だけ全カードで揃えてある */
+:root{--lx:30%;--ly:22%;--shx:6;--shy:13.5;--bgx:3.2;--bgy:3.5;}
 .glass-lam::after,.media-card::after,.news-inner::after,.btn-icon::after{
   content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:radial-gradient(240px circle at var(--lx) var(--ly), rgba(255,255,255,.13), rgba(255,255,255,0) 65%);
@@ -7960,39 +7960,6 @@ document.getElementById('topTapZone').addEventListener('click', () => {
     pointer.down = false;
     pieces = [];
   };
-})();
-</script>
-
-<script>
-// 光のエンジン(2026-12-06): 光と影は「スマホを傾けた時」だけ動かす。
-// 指についてくる動きと勝手な漂いは実在感が無いので外した(Haruna)。
-(function(){
-  var root = document.documentElement;
-  var tx = 30, ty = 22, cx = 30, cy = 22;
-  function clamp(v){ return v < 4 ? 4 : (v > 96 ? 96 : v); }
-  window.addEventListener('deviceorientation', function(e){
-    if (e.gamma == null || e.beta == null) return;
-    tx = clamp(50 + e.gamma * 1.1);
-    ty = clamp(44 + (e.beta - 45) * 1.1);
-  }, {passive:true});
-  // iOSは傾きセンサに許可が要るので、最初のタップで一度だけ尋ねる
-  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    window.addEventListener('pointerdown', function ask(){
-      window.removeEventListener('pointerdown', ask);
-      DeviceOrientationEvent.requestPermission().catch(function(){});
-    });
-  }
-  (function loop(){
-    requestAnimationFrame(loop);
-    cx += (tx - cx) * .055; cy += (ty - cy) * .055;
-    root.style.setProperty('--lx', cx.toFixed(1) + '%');
-    root.style.setProperty('--ly', cy.toFixed(1) + '%');
-    // 影は光と逆側へ、背景の壁は光と逆方向へ少しだけ(同じ光源で全部つなぐ)
-    root.style.setProperty('--shx', ((50 - cx) * .30).toFixed(2));
-    root.style.setProperty('--shy', (9 + (50 - cy) * .16).toFixed(2));
-    root.style.setProperty('--bgx', ((50 - cx) * .16).toFixed(2));
-    root.style.setProperty('--bgy', ((44 - cy) * .16).toFixed(2));
-  })();
 })();
 </script>
 
