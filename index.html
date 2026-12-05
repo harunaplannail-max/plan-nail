@@ -434,12 +434,10 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 
 /* コラージュ画面はスクロール無しで全部を1画面に収める */
 .collage-overlay-full{align-items:stretch;padding:0;}
-.holo-entry-btn{position:absolute;right:12px;bottom:10px;z-index:5;background:none;border:none;border-bottom:1px solid rgba(255,255,255,.45);color:rgba(255,255,255,.85);font-family:'Special Elite','Kosugi',sans-serif;font-size:.68rem;letter-spacing:.28em;padding:2px 1px;cursor:pointer;text-shadow:0 2px 8px rgba(0,0,0,.8);}
-.holo-overlay{position:fixed;inset:0;z-index:9600;background:#08080d;opacity:0;pointer-events:none;transition:opacity .35s;touch-action:none;overscroll-behavior:none;}
-.holo-overlay.open{opacity:1;pointer-events:auto;}
-.holo-overlay canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
-.holo-title{position:absolute;top:calc(14px + env(safe-area-inset-top));left:20px;font-family:'Special Elite','Kosugi',sans-serif;font-size:.8rem;letter-spacing:.34em;color:rgba(255,255,255,.55);pointer-events:none;}
-.holo-close{position:absolute;top:calc(10px + env(safe-area-inset-top));right:14px;z-index:2;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18);width:34px;height:34px;border-radius:50%;font-size:1.15rem;line-height:1;cursor:pointer;}
+.cd-true-size-row{display:flex;gap:10px;align-items:stretch;justify-content:center;}
+.cd-holo-box{display:none;position:relative;width:30mm;min-height:24mm;background:#07070e;border:1px solid rgba(255,255,255,.12);border-radius:10px;overflow:hidden;flex:none;}
+.cd-holo-box canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+.cd-holo-label{position:absolute;left:7px;bottom:5px;font-family:'Special Elite','Kosugi',sans-serif;font-size:.52rem;letter-spacing:.3em;color:rgba(255,255,255,.5);pointer-events:none;}
 .collage-top-btn{position:relative;background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;}
 .collage-top-btn svg{width:20px;height:20px;stroke:rgba(0,0,0,.6);stroke-width:2;fill:none;}
 #homeCollageBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:14px;z-index:8999;}
@@ -1194,7 +1192,6 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
   <div class="hero-window-frame"></div>
   <div class="hero-window-glass"></div>
   <h2 class="hero-window-title jitter-title" id="scatterEntryTitle" onclick="openScatter('ALL')" role="button" tabindex="0"></h2>
-  <button class="holo-entry-btn" onclick="openHoloWindow()" aria-label="ホロのタッチパネル窓を開く">HOLO</button>
 </div>
 
 <!-- ── SCATTER LANDING MENU ── -->
@@ -1721,7 +1718,7 @@ function menuLightboxNav(dir){ menuLbIndex=(menuLbIndex+dir+menuImages.length)%m
     </div>
     <div class="cd-true-size" id="cdTrueSize">
       <div class="cd-true-size-head"><span class="cd-true-size-label">実際の大きさ</span><span class="cd-true-size-cap" id="cdTrueSizeCap"></span></div>
-      <div class="cd-true-size-box"><div class="cd-true-size-stage"><svg class="cd-nail" viewBox="0 0 120 160" aria-hidden="true"><path d="M60 3 C94 3 111 38 111 82 C111 126 91 157 60 157 C29 157 9 126 9 82 C9 38 26 3 60 3 Z" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.38)" stroke-width="2"/><path d="M60 3 C94 3 111 38 111 82 C111 90 110 98 108 105 C88 92 32 92 12 105 C10 98 9 90 9 82 C9 38 26 3 60 3 Z" fill="rgba(255,255,255,.10)"/><path d="M22 138 C36 148 84 148 98 138" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-linecap="round"/></svg><img id="cdTrueSizeImg" alt="実際の大きさ"></div></div>
+      <div class="cd-true-size-row"><div class="cd-true-size-box"><div class="cd-true-size-stage"><svg class="cd-nail" viewBox="0 0 120 160" aria-hidden="true"><path d="M60 3 C94 3 111 38 111 82 C111 126 91 157 60 157 C29 157 9 126 9 82 C9 38 26 3 60 3 Z" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.38)" stroke-width="2"/><path d="M60 3 C94 3 111 38 111 82 C111 90 110 98 108 105 C88 92 32 92 12 105 C10 98 9 90 9 82 C9 38 26 3 60 3 Z" fill="rgba(255,255,255,.10)"/><path d="M22 138 C36 148 84 148 98 138" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-linecap="round"/></svg><img id="cdTrueSizeImg" alt="実際の大きさ"></div></div><div class="cd-holo-box" id="cdHoloBox"><canvas id="cdHoloCanvas"></canvas><span class="cd-holo-label">HOLO</span></div></div>
       <div class="cd-true-size-scale"><span class="cd-true-size-bar"></span><span class="cd-true-size-bar-label">10mm</span></div>
       <div class="cd-true-size-note">爪（幅12mm）と比べた大きさの目安です</div>
     </div>
@@ -4227,8 +4224,13 @@ function openColorDetail(c, fromHistory) {
       tsImg.style.display = 'none';
       if (nailEl) nailEl.style.display = 'none';
     }
+    // 実寸画像(1粒画像)があるアイテムは、サイズ見本の横に「触れるホロ窓」を出す
+    const holoBox = document.getElementById('cdHoloBox');
+    if (c.sizeImg && window.__cdHoloStart) { holoBox.style.display = 'block'; window.__cdHoloStart(c.sizeImg); }
+    else { holoBox.style.display = 'none'; if (window.__cdHoloStop) window.__cdHoloStop(); }
   } else {
     trueSizeEl.style.display = 'none';
+    if (window.__cdHoloStop) window.__cdHoloStop();
   }
 
   const priceRow = document.getElementById('cdPriceRow');
@@ -4480,6 +4482,7 @@ function closeColorDetail() {
   }
   clearTimeout(cdBadgeFadeTimer);
   clearInterval(cdTypeTimer);
+  if (window.__cdHoloStop) window.__cdHoloStop();
   document.getElementById('colorDetailOverlay').classList.remove('open');
   currentDetailItem = null;
 }
@@ -7702,80 +7705,78 @@ document.getElementById('topTapZone').addEventListener('click', () => {
 })();
 </script>
 
-<!-- ── HOLO TOUCH WINDOW (ホロフレークを指で触れる窓) ── -->
-<div id="holoOverlay" class="holo-overlay">
-  <canvas id="holoCanvas"></canvas>
-  <span class="holo-title">HOLO</span>
-  <button class="holo-close" onclick="closeHoloWindow()" aria-label="閉じる">×</button>
-</div>
 <script>
-/* ── HOLO TOUCH WINDOW engine ──
-   実物のホロを1粒ずつ切り出したスプライト（サイズ見本と同じ1粒画像）を
-   指でかき混ぜられる窓。粒は揺らめかず、そのまま漂って動く。 */
+/* ── 詳細ポップアップ内「触れるホロ窓」engine ──
+   実寸画像(ホロ1粒の画像)があるアイテムだけ、サイズ見本の横の小窓で
+   その粒を指でかき混ぜられる。粒は揺らめかず、そのまま漂って動く。 */
 (function () {
-  var overlay = document.getElementById('holoOverlay');
-  var canvas = document.getElementById('holoCanvas');
-  if (!overlay || !canvas) return;
+  var box = document.getElementById('cdHoloBox');
+  var canvas = document.getElementById('cdHoloCanvas');
+  if (!box || !canvas) return;
   var ctx = canvas.getContext('2d');
   var W = 0, H = 0, dpr = 1, raf = null, running = false;
-  var CELL = 120, COLS = 7, ROWS = 3;
-  var sheet = new Image();
-  sheet.crossOrigin = 'anonymous';
-  sheet.src = 'https://lh3.googleusercontent.com/d/19uhf886KvVW2mJfI6lyND6BQpPneCNxt=w900-rp';
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  var imgUrl = '';
   var pieces = [];
   var pointer = { x: -9999, y: -9999, px: -9999, py: -9999, down: false };
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = overlay.clientWidth; H = overlay.clientHeight;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    W = box.clientWidth; H = box.clientHeight;
+    if (W > 0 && H > 0) {
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    }
   }
   function makePieces() {
     pieces = [];
-    var N = 140;
+    var base = Math.min(W, H) || 100;
+    var N = Math.max(16, Math.min(30, Math.round(W * H / 420)));
     for (var i = 0; i < N; i++) {
-      var big = Math.random() < 0.14;
       pieces.push({
-        cell: (Math.random() * COLS * ROWS) | 0,
         x: Math.random() * W, y: Math.random() * H,
         vx: 0, vy: 0,
-        r: big ? 34 + Math.random() * 14 : 15 + Math.random() * 19,
+        r: base * (0.05 + Math.random() * 0.075),
         rot: Math.random() * 6.283,
         dr: Math.random() * 6.283
       });
     }
   }
+  var needMake = false;
   function step(now) {
     if (!running) return;
     var t = now * 0.001;
+    if (W === 0 || H === 0) { resize(); raf = requestAnimationFrame(step); return; }
+    if (needMake) { makePieces(); needMake = false; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#07070e';
     ctx.fillRect(0, 0, W, H);
     var pvx = pointer.x - pointer.px, pvy = pointer.y - pointer.py;
-    var R = 140;
+    var R = 58;
+    var ready = img.complete && img.naturalWidth > 0;
     for (var i = 0; i < pieces.length; i++) {
       var f = pieces[i];
-      f.vx += Math.cos(f.dr + t * 0.24) * 0.006;
-      f.vy += Math.sin(f.dr * 1.3 + t * 0.19) * 0.006;
+      f.vx += Math.cos(f.dr + t * 0.24) * 0.004;
+      f.vy += Math.sin(f.dr * 1.3 + t * 0.19) * 0.004;
       var dx = f.x - pointer.x, dy = f.y - pointer.y;
       var d2 = dx * dx + dy * dy;
       if (pointer.down && d2 < R * R && d2 > 0.01) {
         var d = Math.sqrt(d2), infl = 1 - d / R;
-        f.vx += (dx / d) * infl * 0.9 + (-dy / d) * infl * 1.15 + pvx * infl * 0.24;
-        f.vy += (dy / d) * infl * 0.9 + (dx / d) * infl * 1.15 + pvy * infl * 0.24;
+        f.vx += (dx / d) * infl * 0.55 + (-dy / d) * infl * 0.7 + pvx * infl * 0.22;
+        f.vy += (dy / d) * infl * 0.55 + (dx / d) * infl * 0.7 + pvy * infl * 0.22;
       }
       f.vx *= 0.94; f.vy *= 0.94;
       var sp = Math.sqrt(f.vx * f.vx + f.vy * f.vy);
-      if (sp > 26) { f.vx = f.vx / sp * 26; f.vy = f.vy / sp * 26; sp = 26; }
+      if (sp > 13) { f.vx = f.vx / sp * 13; f.vy = f.vy / sp * 13; }
       f.x += f.vx; f.y += f.vy;
       if (f.x < -f.r) f.x = W + f.r; if (f.x > W + f.r) f.x = -f.r;
       if (f.y < -f.r) f.y = H + f.r; if (f.y > H + f.r) f.y = -f.r;
-      if (sheet.complete && sheet.naturalWidth > 0) {
+      if (ready) {
         ctx.save();
         ctx.translate(f.x, f.y);
         ctx.rotate(f.rot);
-        ctx.drawImage(sheet, (f.cell % COLS) * CELL, ((f.cell / COLS) | 0) * CELL, CELL, CELL, -f.r, -f.r, f.r * 2, f.r * 2);
+        ctx.drawImage(img, -f.r, -f.r, f.r * 2, f.r * 2);
         ctx.restore();
       }
     }
@@ -7789,6 +7790,7 @@ document.getElementById('topTapZone').addEventListener('click', () => {
   canvas.addEventListener('pointerdown', function (e) {
     var p = pos(e); pointer.x = pointer.px = p.x; pointer.y = pointer.py = p.y; pointer.down = true;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
   });
   canvas.addEventListener('pointermove', function (e) {
     if (!pointer.down) return;
@@ -7797,21 +7799,21 @@ document.getElementById('topTapZone').addEventListener('click', () => {
   function up() { pointer.down = false; pointer.x = pointer.y = -9999; }
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
-  window.addEventListener('resize', function () { if (running) resize(); });
 
-  window.openHoloWindow = function () {
-    overlay.classList.add('open');
+  window.__cdHoloStart = function (url) {
+    if (url !== imgUrl) { imgUrl = url; img.src = url; }
     resize();
-    if (!pieces.length) makePieces();
+    if (W > 0 && H > 0) makePieces(); else needMake = true;
     if (!running) { running = true; raf = requestAnimationFrame(step); }
   };
-  window.closeHoloWindow = function () {
-    overlay.classList.remove('open');
+  window.__cdHoloStop = function () {
     running = false;
     if (raf) cancelAnimationFrame(raf);
     pointer.down = false;
+    pieces = [];
   };
 })();
 </script>
+
 </body>
 </html>
