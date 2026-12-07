@@ -6333,7 +6333,7 @@ function setScatterSource(src) {
 // 小文字で比較。PLAYの下段カテゴリボタンには出さない。
 // 'parts' は上段の「パーツ」ボタンと役割が重複するため除外している。
 // 'ss' 'aw' は季節で、ほぼ全色が当てはまり絞り込みにならないためPLAYでは出さない(Notionのデータはそのまま)。
-const SCATTER_TAG_EXCLUDE = ['gel', 'parts', 'ss', 'aw'];
+const SCATTER_TAG_EXCLUDE = ['gel', 'parts', 'ss', 'aw', 'mint', 'glitter gel'];
 const SCATTER_TAG_ALIASES = { 'magnet': 'MAGNET', 'chrome': 'CHROME' }; // 小文字キーで比較、値が統一後の表記(カテゴリのChromeとムードのCHROMEを1つにまとめる)
 function scatterItemTags(item) {
   const mood = (item.mood || '').split(',');
