@@ -4527,6 +4527,8 @@ function closeColorDetail() {
 // カラー+パーツを全部並べる。タップで各アイテムの詳細へ (2026-12-05 Haruna)
 function openMakerPopup(makerName) {
   if (!makerName) return;
+  // 開くたびに一番上から(前のスクロール位置が残って行が途切れて見えるのを防ぐ。2026-12-07 Haruna)
+  const sp = document.querySelector('#seriesOverlay .cd-panel'); if (sp) sp.scrollTop = 0;
   const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ja');
   const members = notionMaterials.filter(m => m.maker === makerName).sort(byName)
     .concat(notionParts.filter(p => p.maker === makerName).sort(byName));
@@ -4559,6 +4561,8 @@ function openMakerPopup(makerName) {
 }
 
 function openSeriesPopup(seriesName) {
+  // 開くたびに一番上から(前のスクロール位置が残って行が途切れて見えるのを防ぐ。2026-12-07 Haruna)
+  const sp = document.querySelector('#seriesOverlay .cd-panel'); if (sp) sp.scrollTop = 0;
   // シリーズ専用DBは持たず、同じシリーズ名の商材の中で「シリーズ全色リスト」が
   // 入力されている代表1件から、全色リスト・説明文・画像を拝借する
   // カラー: 「シリーズ全色リスト」が入った代表1件から、全色リスト・説明・画像を拝借する
