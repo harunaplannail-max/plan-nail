@@ -6350,7 +6350,9 @@ const PLAY_DEFAULT_TAG = 'HOLIDAY';
 // カテゴリごとの背景画像。assets/images/play/ にカテゴリ名の小文字(空白はハイフン)で置く。
 // 例: HOLIDAY → assets/images/play/holiday.jpg(.jpeg / .png / .webp でも可)。画像が無いカテゴリは通常の背景のまま。
 const playBgState = { cache: {}, current: '' };
-const PLAY_BG_DIM = { dark: 0.12, feminine: 0.06 }; // カテゴリ別の暗さ(指定なしは0.32)
+const PLAY_BG_DIM = { dark: 0.12, feminine: 0.06, 'aqua-splash': 0 }; // カテゴリ別の暗さ(指定なしは0.32)
+// リポジトリに置けないカテゴリ背景は外部URLで指定する(Drive直リンク)
+const PLAY_BG_URL = { 'aqua-splash': 'https://lh3.googleusercontent.com/d/1pkzVQFnpQXBYY10mFT-zVmVWblzfXfBV=w1080-rp' };
 function applyPlayBg(tag) {
   const el = document.getElementById('svBgTag');
   if (!el) return;
@@ -6367,6 +6369,8 @@ function applyPlayBg(tag) {
     el.classList.add('show');
   };
   if (typeof playBgState.cache[slug] === 'string') { show(playBgState.cache[slug]); return; }
+  const directUrl = PLAY_BG_URL[slug];
+  if (directUrl) { const dimg = new Image(); dimg.onload = () => { playBgState.cache[slug] = directUrl; show(directUrl); }; dimg.src = directUrl; return; }
   el.classList.remove('show');
   const tryExt = (i) => {
     if (i >= EXTS.length) { playBgState.cache[slug] = false; return; }
