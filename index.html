@@ -352,6 +352,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 #colors .cc-col-el{position:absolute;background-size:cover;background-position:center;border-radius:3px;
   box-shadow:0 2px 3px rgba(30,30,38,.35),0 10px 18px rgba(30,30,38,.28);}
 #colors .cc-col-el.die{background-size:contain;background-repeat:no-repeat;border-radius:0;box-shadow:none;
+#colors .cc-col-el.sq{transform:rotate(var(--r,0deg));transition:transform .45s cubic-bezier(.25,1.4,.4,1)}
+#colors .cc-col-el.sq:active{transform:rotate(var(--r,0deg)) scale(1.13,.82)}
   filter:drop-shadow(0 3px 5px rgba(30,30,38,.45));}
 #colors .cc-board-label{position:absolute;top:13px;left:16px;font-family:'Special Elite','Kosugi',sans-serif;font-size:.72rem;letter-spacing:.3em;color:#fff;
   text-shadow:0 1px 3px rgba(0,0,0,.45);}
@@ -3665,8 +3667,8 @@ function ccHueSortKey(m) {
 const CC_BOARD = {
   every: 12, // 14色ごとに1枚 (2026-11-23 枠を増やした)
   boundary: { slot: { type: 'collage', tag: 'FEMININE', size: 'S', align: 'right', gap: 20, els: [
-      { img: 'https://lh3.googleusercontent.com/d/1NrUBp0NoMiuz09xODaPoVljiAtGla1YB=w1200-rp', x: 6, y: 0, w: 64, ar: '1117 / 945', die: 1, rot: -6 },
-      { img: 'https://lh3.googleusercontent.com/d/1NrUBp0NoMiuz09xODaPoVljiAtGla1YB=w1200-rp', x: 58, y: 58, w: 36, ar: '1117 / 945', die: 1, rot: 10 } ] } }, // ピンクと白の境目。2026-12-08 Haruna: ボンドロシール(ハート)大小2個、重ねず間隔を空けて配置
+      { img: 'https://lh3.googleusercontent.com/d/1NrUBp0NoMiuz09xODaPoVljiAtGla1YB=w1200-rp', x: 6, y: 0, w: 64, ar: '1117 / 945', die: 1, rot: -6, sq: 1 },
+      { img: 'https://lh3.googleusercontent.com/d/1NrUBp0NoMiuz09xODaPoVljiAtGla1YB=w1200-rp', x: 58, y: 58, w: 36, ar: '1117 / 945', die: 1, rot: 10, sq: 1 } ] } }, // ピンクと白の境目。2026-12-08 Haruna: ボンドロシール(ハート)大小2個、重ねず間隔を空けて配置
   slots: [
     { type: 'none' },
     { type: 'none' },
@@ -3788,6 +3790,7 @@ function ccBoardCard(n, ordered, segs, used, slotOverride) {
       el.style.backgroundImage = 'url("' + e.img + '")';
       if (e.op != null) el.style.opacity = e.op;
       if (e.rot) el.style.transform = 'rotate(' + e.rot + 'deg)';
+      if (e.sq) { el.classList.add('sq'); el.style.setProperty('--r', (e.rot || 0) + 'deg'); el.style.transform = ''; }
       card.appendChild(el);
     });
   } else {
