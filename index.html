@@ -4257,6 +4257,7 @@ function renderColorGrids() {
       }
       // 色別:CSS値が入っていないものは、系統を選んでいるときだけ隠す
       if (ccColorFilter !== 'ALL' && familyOfItem(m) !== ccColorFilter) return false;
+      if (isOutOfStock(m)) return false; // 在庫なし(OUTバッジ)はチャートに出さない。シリーズ/メーカー一覧には残す (2026-12-09 Haruna)
       return true;
     });
     if (ccSortOrder === 'hue') {
