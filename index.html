@@ -577,6 +577,9 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
   pointer-events:none;
 }
 .series-sw.gap .series-sw-fill{ filter:grayscale(1); opacity:.35; background:#cccccc; }
+.series-sw.out .series-sw-img,.series-sw.out .series-sw-fill{ opacity:.42; filter:grayscale(.6) saturate(.65); }
+.series-sw-out{ position:absolute; top:6px; left:6px; font-size:.5rem; letter-spacing:.04em; color:#fff; background:rgba(10,10,14,.62); border:1px solid rgba(255,255,255,.35); padding:2px 6px; border-radius:999px; z-index:3; pointer-events:none; }
+.cd-series-chip.out img{ opacity:.4; filter:grayscale(.6) saturate(.65); }
 .series-sw-alt{
   position:absolute; bottom:7px; left:7px; font-size:.54rem; letter-spacing:.05em;
   color:var(--c1); font-family:'Special Elite','Kosugi',sans-serif; opacity:0; transition:opacity .15s; z-index:3;
@@ -4565,7 +4568,7 @@ function openColorDetail(c, fromHistory) {
     strip.style.display = 'flex';
     stripMembers.forEach(m => {
       const b = document.createElement('button');
-      b.className = 'cd-series-chip' + (m === c ? ' on' : '');
+      b.className = 'cd-series-chip' + (m === c ? ' on' : '') + (isOutOfStock(m) ? ' out' : '');
       b.title = m.name || '';
       const srcS = m.thumbSmall || m.thumb || '';
       if (srcS) {
@@ -4970,6 +4973,7 @@ function openMakerPopup(makerName) {
       ? `<img class="series-sw-img" loading="lazy" decoding="async" src="${src}" alt="">`
       : `<div class="series-sw-fill" style="background-color:${item.css || '#cccccc'}"></div>`;
     cell.innerHTML = inner + '<span class="series-sw-code"></span>';
+    if (isOutOfStock(item)) { cell.classList.add('out'); cell.innerHTML += '<span class="series-sw-out">廃盤・在庫なし</span>'; }
     breakName(cell.querySelector('.series-sw-code'), item.name, 11);
     cell.onclick = () => { closeSeriesPopup(); openColorDetail(item); };
     gridEl.appendChild(cell);
@@ -5054,6 +5058,7 @@ function openSeriesPopup(seriesName) {
         ? `<img class="series-sw-img" loading="lazy" decoding="async" src="${src}" alt="">`
         : `<div class="series-sw-fill" style="background-color:${part.css || '#cccccc'}"></div>`;
       cell.innerHTML = inner + '<span class="series-sw-code"></span>';
+      if (isOutOfStock(part)) { cell.classList.add('out'); cell.innerHTML += '<span class="series-sw-out">廃盤・在庫なし</span>'; }
       const sz = extractSizeMetric(part.size);
       // サイズ別一覧では拡大補正をせず、画像に描かれた実寸スケールのまま見せる
       // (グリッドのシリーズカード側は大きめ表示のまま。2026-11-13 Haruna指示)
@@ -5092,6 +5097,7 @@ function openSeriesPopup(seriesName) {
         ? `<img class="series-sw-img" loading="lazy" decoding="async" src="${src}" alt="${code}">`
         : `<div class="series-sw-fill" style="background-color:${match.css || '#cccccc'}"></div>`;
       cell.innerHTML = inner + `<span class="series-sw-code">${code}</span>`;
+      if (isOutOfStock(match)) { cell.classList.add('out'); cell.innerHTML += '<span class="series-sw-out">廃盤・在庫なし</span>'; }
       cell.onclick = () => {
         closeSeriesPopup();
         openColorDetail(match);
