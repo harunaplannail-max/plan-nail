@@ -353,7 +353,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
   box-shadow:0 2px 3px rgba(30,30,38,.35),0 10px 18px rgba(30,30,38,.28);}
 #colors .cc-col-el.die{background-size:contain;background-repeat:no-repeat;border-radius:0;box-shadow:none;
 #colors .cc-col-el.sq{transform:rotate(var(--r,0deg));transition:transform .28s cubic-bezier(.3,1.6,.4,1)}
-#colors .cc-col-el.sq:active{transform:rotate(var(--r,0deg)) scale(1.18,.76);transition:transform .1s ease-out}
+#colors .cc-col-el.sq.press{transform:rotate(var(--r,0deg)) scale(1.18,.76);transition:transform .1s ease-out}
   filter:drop-shadow(0 3px 5px rgba(30,30,38,.45));}
 #colors .cc-board-label{position:absolute;top:13px;left:16px;font-family:'Special Elite','Kosugi',sans-serif;font-size:.72rem;letter-spacing:.3em;color:#fff;
   text-shadow:0 1px 3px rgba(0,0,0,.45);}
@@ -3789,7 +3789,9 @@ function ccBoardCard(n, ordered, segs, used, slotOverride) {
       el.style.backgroundImage = 'url("' + e.img + '")';
       if (e.op != null) el.style.opacity = e.op;
       if (e.rot) el.style.transform = 'rotate(' + e.rot + 'deg)';
-      if (e.sq) { el.classList.add('sq'); el.style.setProperty('--r', (e.rot || 0) + 'deg'); el.style.transform = ''; }
+      if (e.sq) { el.classList.add('sq'); el.style.setProperty('--r', (e.rot || 0) + 'deg'); el.style.transform = '';
+        el.addEventListener('pointerdown', () => el.classList.add('press'));
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, () => el.classList.remove('press'))); }
       card.appendChild(el);
     });
   } else {
