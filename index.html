@@ -3666,38 +3666,43 @@ function ccHueSortKey(m) {
 // タップすると、そのタグでPlay(スキャッター)が開く。
 const CC_BOARD = {
   every: 12, // 14色ごとに1枚 (2026-11-23 枠を増やした)
-  boundary: { slot: { type: 'collage', tag: 'FEMININE', size: 'S', align: 'right', gap: 20, els: [
+  // 色ファミリーの終わりに差すカード (2026-12-09 Haruna: 色ごとに決まった飾りだけ出す)
+  boundaries: [
+    { after: 'pink', slot: { type: 'collage', tag: 'FEMININE', size: 'S', align: 'right', gap: 20, els: [
       { img: 'https://lh3.googleusercontent.com/d/1NrUBp0NoMiuz09xODaPoVljiAtGla1YB=w1200-rp', x: 22, y: 8, w: 96, ar: '1117 / 945', die: 1, rot: -6, jelly: 1 },
-      { img: 'https://lh3.googleusercontent.com/d/1TTGUOcVrwgRfsTm16CSXanoFd-Gu6NoC=w1300-rp', x: -11, y: -10, w: 98, ar: '1268 / 480', die: 1, rot: -3 } ] } }, // ピンクと白の境目。2026-12-08 Haruna: ボンドロシール(ハート)1個大きめ、右側が見切れる配置
+      { img: 'https://lh3.googleusercontent.com/d/1TTGUOcVrwgRfsTm16CSXanoFd-Gu6NoC=w1300-rp', x: -11, y: -10, w: 98, ar: '1268 / 480', die: 1, rot: -3 } ] } }, // ピンクの下: Charmロゴ+ハートスクイーズ
+    { after: 'white', mode: 'firstrun', slot: { type: 'collage', tag: 'DARK', size: 'S', align: 'right', gap: 14, els: [
+      { img: 'https://lh3.googleusercontent.com/d/11UN9URqg6l2uRBGD6oD35hShAa-MhLFw=w700-rp', x: -204, y: -145, w: 207, ar: '700 / 934', die: 1, rot: 45 } ] } }, // 白の下: レース
+    { after: 'black', slot: { type: 'collage', tag: 'DARK', size: 'M', align: 'left', els: [
+      { img: 'https://lh3.googleusercontent.com/d/1Yg8obyFEQ6uSAnZpJwoLOWM1-13kjx2w=w900-rp', x: 0, y: 8, w: 56, ar: '1 / 1' },
+      { img: 'https://lh3.googleusercontent.com/d/1O4SANsRJCBehZhgUY2Pgstt_RIx0ur4F=w700-rp', x: 31, y: 58, w: 37, ar: '560 / 445', die: 1 } ] } }, // 黒の下: バラ+リボン
+    { after: 'brown', slot: { type: 'photo', tag: 'HOLIDAY', size: 'S', align: 'center', img: 'https://lh3.googleusercontent.com/d/12ol8PD6mPGn31SxIHkwhlFw-Tdd48U1x=w900-rp' } }, // ブラウンとオレンジの間: オレンジグラデ写真
+    { after: 'green', slot: { type: 'collage', tag: 'DARK', size: 'L', align: 'center', over: 1, els: [
+      { img: 'https://lh3.googleusercontent.com/d/1ZopRAvkBumqQVULOLrOmHjWIfbJfuUwH=w700-rp', x: -12, y: -1, w: 124, ar: '700 / 383', die: 1, op: 0.7 } ] } }, // 緑の位置: 緑モチーフ
+  ],
   slots: [
     { type: 'none' },
     { type: 'none' },
     { type: 'none' },
-    { type: 'collage', tag: 'DARK',   size: 'S', align: 'right', gap: 14, els: [
-        { img: 'https://lh3.googleusercontent.com/d/11UN9URqg6l2uRBGD6oD35hShAa-MhLFw=w700-rp', x: -204, y: -145, w: 207, ar: '700 / 934', die: 1, rot: 45 } ] }, // レースのみ: 石の写真を消し、緑で囲った斜めの帯に大きく (2026-11-26 Haruna) // 石の写真(正方形)の対角に沿わせて、レースをさらに右回転 (2026-11-26 Haruna)
     { type: 'none' },
-    { type: 'none' }, // Play関連 (元カテゴリカード) 2026-11-25
-    { type: 'collage', tag: 'DARK', size: 'M', align: 'left', els: [
-        { img: 'https://lh3.googleusercontent.com/d/1Yg8obyFEQ6uSAnZpJwoLOWM1-13kjx2w=w900-rp', x: 0, y: 8, w: 56, ar: '1 / 1' },
-        { img: 'https://lh3.googleusercontent.com/d/1O4SANsRJCBehZhgUY2Pgstt_RIx0ur4F=w700-rp', x: 31, y: 58, w: 37, ar: '560 / 445', die: 1 } ] },
-    { type: 'none' }, // Play関連 (元カテゴリカード) 2026-11-25
     { type: 'none' },
-    { type: 'none' }, // 元オレンジ写真は1つ下(緑モチーフの位置)へ移動 2026-12-08
     { type: 'none' },
-    { type: 'photo', tag: 'HOLIDAY',  size: 'S', align: 'center', img: 'https://lh3.googleusercontent.com/d/12ol8PD6mPGn31SxIHkwhlFw-Tdd48U1x=w900-rp' },
     { type: 'none' },
-    { type: 'none' }, // 元緑モチーフは2段下へ移動 2026-12-08
-    { type: 'collage', tag: 'DARK', size: 'L', align: 'center', over: 1, els: [
-        { img: 'https://lh3.googleusercontent.com/d/1ZopRAvkBumqQVULOLrOmHjWIfbJfuUwH=w700-rp', x: -12, y: -1, w: 124, ar: '700 / 383', die: 1, op: 0.7 } ] },
     { type: 'none' },
-    { type: 'collage', tag: 'DARK', size: 'S', align: 'center', els: [
-        { img: 'https://lh3.googleusercontent.com/d/1mG2Md8qfMr_GEsPCYtapSagGGZyW9s17=w900-rp', x: 0, y: 0, w: 74, ar: '1 / 1' },
-        { img: 'https://lh3.googleusercontent.com/d/1k5VGjj6d1okxFcdKxg199gsMVnHnAv9U=w900-rp', x: 30, y: 34, w: 68, ar: '5 / 4' } ] },
-    { type: 'photo', tag: 'FEMININE', size: 'S', align: 'right',  img: 'https://lh3.googleusercontent.com/d/18qI8zXTJgocQefsoS1Y0gWuwI-T3zz6L=w900-rp' },
-    { type: 'none' }, // Play関連 (元Play背景カード) 2026-11-25
-    { type: 'photo', tag: 'FEMININE', size: 'S', align: 'center', img: 'https://lh3.googleusercontent.com/d/1qFKseDCq05wQ7A9CwIAD_UpdEJG-c_K_=w900-rp' },
-    { type: 'photo', tag: 'DARK',     size: 'S', align: 'right',  img: 'https://lh3.googleusercontent.com/d/1GcuZWQij6Cozr-Kyg2nEbXwp7w6hJ7RU=w900-rp' },
-    { type: 'none' }, // Play関連 (元Play背景カード) 2026-11-25
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
+    { type: 'none' },
   ],
   // カードの幅と左位置(配列の内側の幅に対する%)。L はチップの列の外側の端から端まで
   geom: {
@@ -4277,13 +4282,28 @@ function renderColorGrids() {
     const board = ccBoardActive(key); // 挿入カードは ALL+色の流れ+絞り込みなし のときだけ
     let pos = 0, nextBoardAt = CC_BOARD.every, boardN = 0;
     const boardUsed = {};
-    // ピンクの終わり (色の境目) の位置
-    let boundaryAt = (board && CC_BOARD.boundary) ? filtered.findIndex(m => familyOfItem(m) !== 'pink') : -1;
-    let boundaryDone = false;
+    // 色ファミリーの終わり (色の境目) の位置: boundaries の定義ごとに挿入点を作る
+    const bPoints = [];
+    if (board && CC_BOARD.boundaries) {
+      for (const bd of CC_BOARD.boundaries) {
+        let at = -1;
+        if (bd.mode === 'firstrun') {
+          const first = filtered.findIndex(m => familyOfItem(m) === bd.after);
+          if (first >= 0) { let e = first; while (e < filtered.length && familyOfItem(filtered[e]) === bd.after) e++; at = e; }
+        } else {
+          let last = -1;
+          for (let i = 0; i < filtered.length; i++) if (familyOfItem(filtered[i]) === bd.after) last = i;
+          if (last >= 0) at = last + 1;
+        }
+        if (at > 0 && at < filtered.length) bPoints.push({ at, slot: bd.slot, done: false });
+      }
+      bPoints.sort((a, b) => a.at - b.at);
+    }
     while (pos < filtered.length) {
       const per = CC_FIELD.cols * segs;
       const items = filtered.slice(pos, pos + per);
-      if (!boundaryDone && boundaryAt > pos && boundaryAt < pos + items.length) items.length = boundaryAt - pos; // 境目の段は色で割る
+      const nb = bPoints.find(b => !b.done && b.at > pos && b.at < pos + items.length);
+      if (nb) items.length = nb.at - pos; // 境目の段は色で割る
       // 中心位置は全段共通(最後の半端な段も同じ列に左から詰めるので、縦の列が崩れない)
       const centers = [];
       for (let k = 0; k < segs; k++) CC_FIELD.c.forEach(c => centers.push((k * 100 + c) / segs));
@@ -4335,10 +4355,12 @@ function renderColorGrids() {
       });
       grid.appendChild(row);
       pos += items.length;
-      if (!boundaryDone && boundaryAt > 0 && pos === boundaryAt) {
-        const bc = ccBoardCard(0, filtered, segs, boardUsed, CC_BOARD.boundary.slot);
-        if (bc) grid.appendChild(bc);
-        boundaryDone = true;
+      for (const b of bPoints) {
+        if (!b.done && pos === b.at) {
+          const bc = ccBoardCard(0, filtered, segs, boardUsed, b.slot);
+          if (bc) grid.appendChild(bc);
+          b.done = true;
+        }
       }
       if (board && pos >= nextBoardAt && pos < filtered.length) {
         const bc = ccBoardCard(boardN++, filtered, segs, boardUsed);
