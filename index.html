@@ -6457,6 +6457,47 @@ document.addEventListener('DOMContentLoaded', () => {
   bindSnapRail(document.getElementById('svMoodBar'), b => b.click());
 });
 
+// PLAYのトレンドは「チップ単体の切り抜きサムネ」だけ出す(Haruna指示 2026-12-08)。
+// 四角い通常写真は隠す。切り抜き(透過あり)かどうかを画像から判定し、
+// 切り抜きが登録されたら自動で出るようにする。判定はアイテムIDでキャッシュ。
+const trendCutoutVerdict = {};
+function probeTrendCutout(item, idx) {
+  if (item.__src !== 'trend') return;
+  const id = item.id;
+  if (trendCutoutVerdict[id] === false) { item.__playHidden = true; return; }
+  if (trendCutoutVerdict[id] === true || item.__probeStarted) return;
+  item.__probeStarted = true;
+  let src = item.thumb || '';
+  // lh3は縮小リクエストだと透過が黒に潰れるため、原寸以上で読み直して判定する
+  src = src.replace(/=w\d+(-r[wp])?$/, '=w4000-rp');
+  const probe = new Image();
+  probe.crossOrigin = 'anonymous';
+  const done = (isCutout) => {
+    if (trendCutoutVerdict[id] !== undefined) return;
+    trendCutoutVerdict[id] = isCutout;
+    if (!isCutout) {
+      item.__playHidden = true;
+      if (scatterItems.includes(item)) updateScatterMood();
+    }
+  };
+  const timer = setTimeout(() => done(true), 4000); // 判定できない場合は表示側に倒す
+  probe.onload = () => {
+    clearTimeout(timer);
+    try {
+      const S = 48;
+      const pc = document.createElement('canvas'); pc.width = S; pc.height = S;
+      const pctx = pc.getContext('2d');
+      pctx.drawImage(probe, 0, 0, S, S);
+      const data = pctx.getImageData(0, 0, S, S).data;
+      let trans = 0;
+      for (let p = 3; p < data.length; p += 4) if (data[p] < 250) trans++;
+      done(trans > S * S * 0.02);
+    } catch (e) { done(true); }
+  };
+  probe.onerror = () => { clearTimeout(timer); done(true); };
+  probe.src = src;
+}
+
 function initScatterPhysics() {
   const overlay = document.getElementById('svOverlay');
   let canvas = document.getElementById('svPhysicsCanvas');
@@ -6531,6 +6572,7 @@ function initScatterPhysics() {
     // フラットバックのプレシオサは、石が画像内でも実寸スケール(画布600px≒約11mm)で
     // 描かれているため、そのまま貼ると二重に小さくなる。石が枠いっぱいに来るよう
     // 拡大してから描く(拡大率は石の実寸から逆算し、上限を設ける)
+    probeTrendCutout(item, i);
     const fbZoom = (item.__src === 'part' && item.series && item.series.startsWith('FB '))
       ? (() => { const s = extractSizeMetric(item.size); return (s != null && s > 0) ? Math.min(9, 10.5 / s) : 1; })()
       : 1;
@@ -6934,7 +6976,7 @@ function initScatterPhysics() {
 function updateScatterMood() {
   scatterItems.forEach((item, i) => {
     const tags = scatterItemTags(item);
-    const match = scatterActiveMood==='ALL' || tags.includes(scatterActiveMood);
+    const match = !item.__playHidden && (scatterActiveMood==='ALL' || tags.includes(scatterActiveMood));
     // 選択中カテゴリ以外は透明にして、ぶつからないようにする(見えないチップが表示中のチップを押さないため)
     scatterTarget[i] = match ? 1.0 : 0;
     if (scatterBodies[i]) Matter.Body.set(scatterBodies[i], 'isSensor', !match);
