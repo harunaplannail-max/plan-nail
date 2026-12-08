@@ -3667,7 +3667,7 @@ function ccHueSortKey(m) {
 const CC_BOARD = {
   every: 12, // 14色ごとに1枚 (2026-11-23 枠を増やした)
   boundary: { slot: { type: 'collage', tag: 'FEMININE', size: 'S', align: 'right', gap: 20, els: [
-      { img: 'https://lh3.googleusercontent.com/d/1NrUBp0NoMiuz09xODaPoVljiAtGla1YB=w1200-rp', x: 22, y: 8, w: 96, ar: '1117 / 945', die: 1, rot: -6 } ] } }, // ピンクと白の境目。2026-12-08 Haruna: ボンドロシール(ハート)1個大きめ、右側が見切れる配置
+      { img: 'https://lh3.googleusercontent.com/d/1NrUBp0NoMiuz09xODaPoVljiAtGla1YB=w1200-rp', x: 22, y: 8, w: 96, ar: '1117 / 945', die: 1, rot: -6, jelly: 1 } ] } }, // ピンクと白の境目。2026-12-08 Haruna: ボンドロシール(ハート)1個大きめ、右側が見切れる配置
   slots: [
     { type: 'none' },
     { type: 'none' },
@@ -3756,6 +3756,162 @@ function ccBoardChip(c, chipPct) {
   return el;
 }
 // n枚目の挿入カードを作る。used = タグごとに使ったチップの数(同じタグの2枚目は続きの色を見せる)
+
+/* ===== Interactive Jelly Heart (boundary seal) — 2026-12-08 =====
+   Canvas2D mesh warp + spring lattice. Texture = the heart cutout itself,
+   so the glitter baked into the photo moves with the gel. No libraries. */
+const JELLY_MASK = { w: 72, h: 61, data: 'AAAAAAAAAAAAAAf/wAAAfwAAAB//8AAH//AAAH///AAf//wAAP///wA///8AAf///4B///+AA////8D////AB////+H////gD////+P////wH/////f////wH//////////4P//////////8P//////////8P//////////8f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+P//////////8P//////////8P//////////8H//////////4H//////////4D//////////wD//////////wB//////////gA//////////AA//////////AAf////////+AAP////////8AAH////////4AAH////////wAAD////////gAAB////////AAAA///////+AAAAP//////8AAAAH//////4AAAAD//////wAAAAB//////AAAAAA/////+AAAAAAf////8AAAAAAH////4AAAAAAD////gAAAAAAB////AAAAAAAA///+AAAAAAAAP//8AAAAAAAAH//wAAAAAAAAD//gAAAAAAAAA//AAAAAAAAAAf+AAAAAAAAAAH4AAAAAAAAAAAAAAAAA' };
+let __jellyBits = null;
+function jellyMaskBits() {
+  if (__jellyBits) return __jellyBits;
+  const bin = atob(JELLY_MASK.data), bits = new Uint8Array(JELLY_MASK.w * JELLY_MASK.h);
+  for (let i = 0; i < bits.length; i++) bits[i] = (bin.charCodeAt(i >> 3) >> (7 - (i & 7))) & 1;
+  __jellyBits = bits; return bits;
+}
+function jellyHit(u, v) {
+  if (u < 0 || u > 1 || v < 0 || v > 1) return false;
+  const x = Math.min(JELLY_MASK.w - 1, (u * JELLY_MASK.w) | 0), y = Math.min(JELLY_MASK.h - 1, (v * JELLY_MASK.h) | 0);
+  return jellyMaskBits()[y * JELLY_MASK.w + x] === 1;
+}
+function initJellyHeart(el, imgUrl) {
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'width:100%;height:100%;display:block;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none';
+  el.appendChild(cv);
+  const img = new Image();
+  img.onload = () => { try { startJelly(cv, img); } catch (e) { el.style.backgroundImage = 'url("' + imgUrl + '")'; cv.remove(); } };
+  img.onerror = () => { el.style.backgroundImage = 'url("' + imgUrl + '")'; cv.remove(); };
+  img.src = imgUrl;
+}
+function startJelly(cv, img) {
+  const ctx = cv.getContext('2d');
+  const NX = 26, NY = 22, NV = NX * NY;
+  const ox = new Float32Array(NV), oy = new Float32Array(NV), vx = new Float32Array(NV), vy = new Float32Array(NV);
+  let W = 0, H = 0;
+  function sizeCanvas() {
+    const r = cv.getBoundingClientRect(); if (!r.width) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const nw = Math.round(r.width * dpr), nh = Math.round(r.height * dpr);
+    if (cv.width !== nw) { cv.width = nw; cv.height = nh; }
+    W = nw; H = nh;
+  }
+  sizeCanvas();
+  const SP = [];
+  for (let i = 0; i < 42; i++) {
+    let u = .5, v = .5, tries = 0;
+    do { u = Math.random(); v = Math.random(); tries++; } while (!jellyHit(u, v) && tries < 40);
+    SP.push({ u, v, su: 0, sv: 0, r: .8 + Math.random() * 1.5, ph: Math.random() * 6.283, sink: .0035 + Math.random() * .008 });
+  }
+  let press = null, pressAmt = 0, pressTarget = 0, last = performance.now(), t0 = last, active = true;
+  function uvFromEvent(e) { const r = cv.getBoundingClientRect(); return { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height }; }
+  cv.addEventListener('pointerdown', (e) => {
+    const p = uvFromEvent(e); if (!jellyHit(p.u, p.v)) return;
+    e.preventDefault();
+    press = { u: p.u, v: p.v, vx: 0, vy: 0 };
+    pressTarget = (e.pressure > 0) ? .35 + .65 * e.pressure : 1;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!press) return;
+    const p = uvFromEvent(e);
+    press.vx = press.vx * .5 + (p.u - press.u) * .5; press.vy = press.vy * .5 + (p.v - press.v) * .5;
+    press.u = p.u; press.v = p.v;
+    if (e.pressure > 0) pressTarget = .35 + .65 * e.pressure;
+  });
+  const release = () => { press = null; pressTarget = 0; };
+  cv.addEventListener('pointerup', release);
+  cv.addEventListener('pointercancel', release);
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  let io = null;
+  if ('IntersectionObserver' in window) { io = new IntersectionObserver((es) => { active = es[0].isIntersecting; if (active) last = performance.now(); }, { threshold: .02 }); io.observe(cv); }
+  function sampleO(u, v) {
+    const gx = Math.min(NX - 1.001, Math.max(0, u * (NX - 1))), gy = Math.min(NY - 1.001, Math.max(0, v * (NY - 1)));
+    const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0;
+    const i00 = y0 * NX + x0, i10 = i00 + 1, i01 = i00 + NX, i11 = i01 + 1;
+    return {
+      x: (ox[i00] * (1 - fx) + ox[i10] * fx) * (1 - fy) + (ox[i01] * (1 - fx) + ox[i11] * fx) * fy,
+      y: (oy[i00] * (1 - fx) + oy[i10] * fx) * (1 - fy) + (oy[i01] * (1 - fx) + oy[i11] * fx) * fy
+    };
+  }
+  function step(now) {
+    if (!cv.isConnected) { if (io) io.disconnect(); return; }
+    requestAnimationFrame(step);
+    if (!active || document.hidden) { last = now; return; }
+    let dt = Math.min(.033, (now - last) / 1000); last = now; if (dt <= 0) dt = .016;
+    const t = (now - t0) / 1000;
+    sizeCanvas(); if (!W) return;
+    pressAmt += (pressTarget - pressAmt) * Math.min(1, dt * 8);
+    const sub = 2, sdt = dt / sub, R = .40;
+    for (let s = 0; s < sub; s++) {
+      for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
+        const i = y * NX + x, u = x / (NX - 1), v = y / (NY - 1);
+        let fx = -ox[i] * 105 - vx[i] * 7.0, fy = -oy[i] * 105 - vy[i] * 7.0;
+        let ax = 0, ay = 0, n = 0;
+        if (x > 0) { ax += ox[i - 1]; ay += oy[i - 1]; n++; }
+        if (x < NX - 1) { ax += ox[i + 1]; ay += oy[i + 1]; n++; }
+        if (y > 0) { ax += ox[i - NX]; ay += oy[i - NX]; n++; }
+        if (y < NY - 1) { ax += ox[i + NX]; ay += oy[i + NX]; n++; }
+        fx += (ax / n - ox[i]) * 55; fy += (ay / n - oy[i]) * 55;
+        if (press && pressAmt > .02) {
+          const dx = press.u - u, dy = press.v - v, d = Math.sqrt(dx * dx + dy * dy);
+          if (d < R) {
+            const f = 1 - d / R, pull = f * f * pressAmt * 300;
+            fx += dx * pull + press.vx * f * 26;
+            fy += dy * pull + press.vy * f * 26;
+          } else if (d < R * 1.7) {
+            const f = 1 - (d - R) / (R * .7), push = f * pressAmt * 26;
+            fx += (-dx / (d || 1)) * push; fy += (-dy / (d || 1)) * push;
+          }
+        }
+        vx[i] += fx * sdt; vy[i] += fy * sdt;
+      }
+      for (let i = 0; i < NV; i++) { ox[i] += vx[i] * sdt; oy[i] += vy[i] * sdt; }
+    }
+    /* render: warped tiles */
+    ctx.clearRect(0, 0, W, H);
+    const sw = img.width / (NX - 1), sh = img.height / (NY - 1);
+    const PX = new Float32Array(NV), PY = new Float32Array(NV);
+    for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
+      const i = y * NX + x, u = x / (NX - 1), v = y / (NY - 1);
+      const br = Math.sin(3.14159 * u) * Math.sin(3.14159 * v);
+      PX[i] = (u + ox[i] + Math.sin(t * .9) * .0035 * br) * W;
+      PY[i] = (v + oy[i] + Math.cos(t * .7) * .003 * br) * H;
+    }
+    for (let y = 0; y < NY - 1; y++) for (let x = 0; x < NX - 1; x++) {
+      const i00 = y * NX + x, i10 = i00 + 1, i01 = i00 + NX, i11 = i01 + 1;
+      const dx0 = (PX[i00] + PX[i01]) / 2, dx1 = (PX[i10] + PX[i11]) / 2;
+      const dy0 = (PY[i00] + PY[i10]) / 2, dy1 = (PY[i01] + PY[i11]) / 2;
+      ctx.drawImage(img, x * sw, y * sh, sw + 1, sh + 1, dx0 - .8, dy0 - .8, (dx1 - dx0) + 1.6, (dy1 - dy0) + 1.6);
+    }
+    /* overlays, clipped to the heart by source-atop */
+    ctx.globalCompositeOperation = 'source-atop';
+    const band = ((t % 9) / 9) * 2.2 - .6;
+    const lg = ctx.createLinearGradient((band - .25) * W, 0, (band + .25) * W, H * .35);
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.075)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    if (press && pressAmt > .04) {
+      const px = press.u * W, py = press.v * H, rr = R * W * .95;
+      const rg = ctx.createRadialGradient(px, py, rr * .08, px, py, rr);
+      rg.addColorStop(0, 'rgba(150,30,80,.20)'); rg.addColorStop(.55, 'rgba(150,30,80,.05)'); rg.addColorStop(.85, 'rgba(255,255,255,.10)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rg; ctx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+    }
+    for (let k = 0; k < SP.length; k++) {
+      const p = SP[k];
+      if (press) { const dx = p.u - press.u, dy = p.v - press.v, d2 = dx * dx + dy * dy; if (d2 < .16) { const f = (1 - Math.sqrt(d2) / .4); p.su += press.vx * f * dt * 2.4; p.sv += press.vy * f * dt * 2.4; } }
+      p.su *= (1 - dt * 1.6); p.sv *= (1 - dt * 1.6);
+      let nu = p.u + p.su * dt, nv = p.v + p.sv * dt + p.sink * dt;
+      if (nv > .98) { nv = .06; nu = .15 + Math.random() * .7; }
+      if (jellyHit(nu, nv)) { p.u = nu; p.v = nv; } else { p.su = 0; p.sv = 0; }
+      const o = sampleO(p.u, p.v);
+      const sx = (p.u + o.x) * W, sy = (p.v + o.y) * H;
+      const tw = .22 + .5 * Math.abs(Math.sin(t * 1.4 + p.ph));
+      ctx.beginPath(); ctx.arc(sx, sy, p.r * (W / 230), 0, 6.283);
+      ctx.fillStyle = 'rgba(255,255,255,' + tw.toFixed(3) + ')'; ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  requestAnimationFrame(step);
+}
+
 function ccBoardCard(n, ordered, segs, used, slotOverride) {
   const slot = slotOverride || CC_BOARD.slots[n % CC_BOARD.slots.length];
   if (!slot || slot.type === 'none') return null;
@@ -3805,6 +3961,7 @@ function ccBoardCard(n, ordered, segs, used, slotOverride) {
         el.addEventListener('pointerup', sqOff);
         el.addEventListener('pointercancel', sqOff);
         el.addEventListener('contextmenu', (ev) => ev.preventDefault()); }
+      if (e.jelly) { el.style.backgroundImage = 'none'; initJellyHeart(el, e.img); }
       card.appendChild(el);
     });
   } else {
