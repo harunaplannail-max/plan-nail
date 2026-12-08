@@ -3757,9 +3757,11 @@ function ccBoardChip(c, chipPct) {
 }
 // n枚目の挿入カードを作る。used = タグごとに使ったチップの数(同じタグの2枚目は続きの色を見せる)
 
-/* ===== Interactive Jelly Heart (boundary seal) — 2026-12-08 =====
-   Canvas2D mesh warp + spring lattice. Texture = the heart cutout itself,
-   so the glitter baked into the photo moves with the gel. No libraries. */
+/* ===== Interactive Jelly Heart v2 — viscous slime physics (2026-12-08) =====
+   Position-based soft body: distance + area (volume) constraints, Laplacian
+   surface tension, weak shape memory = viscoelastic delayed recovery.
+   Height field derived from press geometry + area strain drives shading,
+   specular and a refraction-style texture shift. No libraries. */
 const JELLY_MASK = { w: 72, h: 61, data: 'AAAAAAAAAAAAAAf/wAAAfwAAAB//8AAH//AAAH///AAf//wAAP///wA///8AAf///4B///+AA////8D////AB////+H////gD////+P////wH/////f////wH//////////4P//////////8P//////////8P//////////8f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+f//////////+P//////////8P//////////8P//////////8H//////////4H//////////4D//////////wD//////////wB//////////gA//////////AA//////////AAf////////+AAP////////8AAH////////4AAH////////wAAD////////gAAB////////AAAA///////+AAAAP//////8AAAAH//////4AAAAD//////wAAAAB//////AAAAAA/////+AAAAAAf////8AAAAAAH////4AAAAAAD////gAAAAAAB////AAAAAAAA///+AAAAAAAAP//8AAAAAAAAH//wAAAAAAAAD//gAAAAAAAAA//AAAAAAAAAAf+AAAAAAAAAAH4AAAAAAAAAAAAAAAAA' };
 let __jellyBits = null;
 function jellyMaskBits() {
@@ -3784,9 +3786,13 @@ function initJellyHeart(el, imgUrl) {
 }
 function startJelly(cv, img) {
   const ctx = cv.getContext('2d');
-  const PADF = 0.28 / 1.56, HEARTF = 1 / 1.56; /* canvas is 156% of the heart box, centred */
-  const NX = 26, NY = 22, NV = NX * NY;
-  const ox = new Float32Array(NV), oy = new Float32Array(NV), vx = new Float32Array(NV), vy = new Float32Array(NV);
+  const PADF = 0.28 / 1.56, HEARTF = 1 / 1.56;
+  const NX = 30, NY = 26, NV = NX * NY;
+  const HU = 1 / (NX - 1), HV = 1 / (NY - 1), A0 = HU * HV;
+  const ox = new Float32Array(NV), oy = new Float32Array(NV);
+  const vx = new Float32Array(NV), vy = new Float32Array(NV);
+  const hF = new Float32Array(NV), hS = new Float32Array(NV);
+  const cellS = new Float32Array((NX - 1) * (NY - 1));
   let W = 0, H = 0;
   function sizeCanvas() {
     const r = cv.getBoundingClientRect(); if (!r.width) return;
@@ -3796,42 +3802,149 @@ function startJelly(cv, img) {
     W = nw; H = nh;
   }
   sizeCanvas();
+  /* particles: 3 depth layers of glitter, a few slow stars, tiny bubbles */
   const SP = [];
-  for (let i = 0; i < 42; i++) {
+  function spawn(kind) {
     let u = .5, v = .5, tries = 0;
-    do { u = Math.random(); v = Math.random(); tries++; } while (!jellyHit(u, v) && tries < 40);
-    SP.push({ u, v, su: 0, sv: 0, r: .8 + Math.random() * 1.5, ph: Math.random() * 6.283, sink: .0035 + Math.random() * .008 });
+    do { u = .08 + Math.random() * .84; v = .08 + Math.random() * .84; tries++; } while (!jellyHit(u, v) && tries < 40);
+    const depth = kind === 'bubble' ? .35 + Math.random() * .4 : .3 + Math.random() * .7;
+    return { u, v, su: 0, sv: 0, depth, kind,
+      r: kind === 'star' ? 1.7 + Math.random() * 1.3 : kind === 'bubble' ? 1 + Math.random() * 1.6 : .6 + Math.random() * 1.3,
+      ph: Math.random() * 6.283,
+      drift: kind === 'bubble' ? -(.006 + Math.random() * .010) : kind === 'star' ? .0012 : .003 + Math.random() * .006 };
   }
-  let press = null, pressAmt = 0, pressTarget = 0, last = performance.now(), t0 = last, active = true;
+  for (let i = 0; i < 46; i++) SP.push(spawn('glitter'));
+  for (let i = 0; i < 7; i++) SP.push(spawn('star'));
+  for (let i = 0; i < 13; i++) SP.push(spawn('bubble'));
+  let press = null, pressAmt = 0, holdT = 0, last = performance.now(), t0 = last, active = true;
   function uvFromEvent(e) { const r = cv.getBoundingClientRect(); return { u: ((e.clientX - r.left) / r.width - PADF) / HEARTF, v: ((e.clientY - r.top) / r.height - PADF) / HEARTF }; }
   cv.addEventListener('pointerdown', (e) => {
     const p = uvFromEvent(e); if (!jellyHit(p.u, p.v)) return;
     e.preventDefault();
-    press = { u: p.u, v: p.v, vx: 0, vy: 0 };
-    pressTarget = (e.pressure > 0) ? .35 + .65 * e.pressure : 1;
+    press = { u: p.u, v: p.v, vx: 0, vy: 0, str: (e.pressure > 0) ? .35 + .65 * e.pressure : 1 };
+    holdT = 0;
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
   });
   cv.addEventListener('pointermove', (e) => {
     if (!press) return;
     const p = uvFromEvent(e);
-    press.vx = press.vx * .5 + (p.u - press.u) * .5; press.vy = press.vy * .5 + (p.v - press.v) * .5;
+    press.vx = press.vx * .55 + (p.u - press.u) * .45; press.vy = press.vy * .55 + (p.v - press.v) * .45;
     press.u = p.u; press.v = p.v;
-    if (e.pressure > 0) pressTarget = .35 + .65 * e.pressure;
+    if (e.pressure > 0) press.str = .35 + .65 * e.pressure;
   });
-  const release = () => { press = null; pressTarget = 0; };
+  const release = () => { press = null; };
   cv.addEventListener('pointerup', release);
   cv.addEventListener('pointercancel', release);
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   let io = null;
   if ('IntersectionObserver' in window) { io = new IntersectionObserver((es) => { active = es[0].isIntersecting; if (active) last = performance.now(); }, { threshold: .02 }); io.observe(cv); }
-  function sampleO(u, v) {
+  function sampleF(fa, fb, u, v) {
     const gx = Math.min(NX - 1.001, Math.max(0, u * (NX - 1))), gy = Math.min(NY - 1.001, Math.max(0, v * (NY - 1)));
     const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0;
     const i00 = y0 * NX + x0, i10 = i00 + 1, i01 = i00 + NX, i11 = i01 + 1;
     return {
-      x: (ox[i00] * (1 - fx) + ox[i10] * fx) * (1 - fy) + (ox[i01] * (1 - fx) + ox[i11] * fx) * fy,
-      y: (oy[i00] * (1 - fx) + oy[i10] * fx) * (1 - fy) + (oy[i01] * (1 - fx) + oy[i11] * fx) * fy
+      x: (fa[i00] * (1 - fx) + fa[i10] * fx) * (1 - fy) + (fa[i01] * (1 - fx) + fa[i11] * fx) * fy,
+      y: (fb[i00] * (1 - fx) + fb[i10] * fx) * (1 - fy) + (fb[i01] * (1 - fx) + fb[i11] * fx) * fy
     };
+  }
+  function physics(dt) {
+    const sub = 2, sdt = dt / sub, R = .42;
+    if (press) holdT += dt; else holdT = 0;
+    const creep = 1 + .22 * Math.min(1, holdT / 1.6);
+    const target = press ? press.str * creep : 0;
+    pressAmt += (target - pressAmt) * Math.min(1, dt / .16);
+    for (let s = 0; s < sub; s++) {
+      for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
+        const i = y * NX + x, u = x * HU, v = y * HV;
+        let fx = -ox[i] * 30 - vx[i] * 2.6, fy = -oy[i] * 30 - vy[i] * 2.6 + .35;
+        let avx = 0, avy = 0, n = 0;
+        if (x > 0) { avx += vx[i - 1]; avy += vy[i - 1]; n++; }
+        if (x < NX - 1) { avx += vx[i + 1]; avy += vy[i + 1]; n++; }
+        if (y > 0) { avx += vx[i - NX]; avy += vy[i - NX]; n++; }
+        if (y < NY - 1) { avx += vx[i + NX]; avy += vy[i + NX]; n++; }
+        fx += (avx / n - vx[i]) * 5.0; fy += (avy / n - vy[i]) * 5.0;
+        if (press && pressAmt > .02) {
+          const pu = u + ox[i], pv = v + oy[i];
+          const dx = press.u - pu, dy = press.v - pv, d = Math.sqrt(dx * dx + dy * dy);
+          if (d < R) {
+            const f = 1 - d / R;
+            fx += (dx * f * f * 250 + press.vx * f * 30) * pressAmt;
+            fy += (dy * f * f * 250 + press.vy * f * 30) * pressAmt;
+          }
+        }
+        vx[i] += fx * sdt; vy[i] += fy * sdt;
+        ox[i] += vx[i] * sdt; oy[i] += vy[i] * sdt;
+      }
+      /* constraint projection: distance (shape), area (volume), laplacian (surface tension) */
+      for (let it = 0; it < 3; it++) {
+        for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
+          const i = y * NX + x, u = x * HU, v = y * HV;
+          if (x < NX - 1) {
+            const j = i + 1;
+            let dx = (u + HU + ox[j]) - (u + ox[i]), dy = (v + oy[j]) - (v + oy[i]);
+            const d = Math.sqrt(dx * dx + dy * dy) || 1e-5, diff = (d - HU) / d * .5 * .32;
+            ox[i] += dx * diff; oy[i] += dy * diff; ox[j] -= dx * diff; oy[j] -= dy * diff;
+          }
+          if (y < NY - 1) {
+            const j = i + NX;
+            let dx = (u + ox[j]) - (u + ox[i]), dy = (v + HV + oy[j]) - (v + oy[i]);
+            const d = Math.sqrt(dx * dx + dy * dy) || 1e-5, diff = (d - HV) / d * .5 * .32;
+            ox[i] += dx * diff; oy[i] += dy * diff; ox[j] -= dx * diff; oy[j] -= dy * diff;
+          }
+        }
+        if (it !== 1) {
+          for (let y = 0; y < NY - 1; y++) for (let x = 0; x < NX - 1; x++) {
+            const i00 = y * NX + x, i10 = i00 + 1, i01 = i00 + NX, i11 = i01 + 1;
+            const ax = x * HU + ox[i00], ay = y * HV + oy[i00];
+            const bx = (x + 1) * HU + ox[i10], by = y * HV + oy[i10];
+            const cx = (x + 1) * HU + ox[i11], cy = (y + 1) * HV + oy[i11];
+            const dx2 = x * HU + ox[i01], dy2 = (y + 1) * HV + oy[i01];
+            const area = Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) * .5 + Math.abs((cx - ax) * (dy2 - ay) - (dx2 - ax) * (cy - ay)) * .5;
+            const err = (area - A0) / A0;
+            if (err > .001 || err < -.001) {
+              const gx = (ax + bx + cx + dx2) / 4, gy = (ay + by + cy + dy2) / 4, k = -err * .085;
+              ox[i00] += (ax - gx) * k; oy[i00] += (ay - gy) * k;
+              ox[i10] += (bx - gx) * k; oy[i10] += (by - gy) * k;
+              ox[i11] += (cx - gx) * k; oy[i11] += (cy - gy) * k;
+              ox[i01] += (dx2 - gx) * k; oy[i01] += (dy2 - gy) * k;
+            }
+          }
+          for (let y = 1; y < NY - 1; y++) for (let x = 1; x < NX - 1; x++) {
+            const i = y * NX + x;
+            const mx = (ox[i - 1] + ox[i + 1] + ox[i - NX] + ox[i + NX]) / 4, my = (oy[i - 1] + oy[i + 1] + oy[i - NX] + oy[i + NX]) / 4;
+            ox[i] += (mx - ox[i]) * .05; oy[i] += (my - oy[i]) * .05;
+          }
+        }
+      }
+      for (let i = 0; i < NV; i++) { ox[i] = Math.max(-.24, Math.min(.24, ox[i])); oy[i] = Math.max(-.24, Math.min(.24, oy[i])); }
+    }
+    /* height field: press dent + bulge ring, minus thinning where stretched */
+    for (let y = 0; y < NY - 1; y++) for (let x = 0; x < NX - 1; x++) {
+      const i00 = y * NX + x, i10 = i00 + 1, i01 = i00 + NX, i11 = i01 + 1;
+      const ax = x * HU + ox[i00], ay = y * HV + oy[i00];
+      const bx = (x + 1) * HU + ox[i10], by = y * HV + oy[i10];
+      const cx = (x + 1) * HU + ox[i11], cy = (y + 1) * HV + oy[i11];
+      const dx2 = x * HU + ox[i01], dy2 = (y + 1) * HV + oy[i01];
+      const area = Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) * .5 + Math.abs((cx - ax) * (dy2 - ay) - (dx2 - ax) * (cy - ay)) * .5;
+      cellS[y * (NX - 1) + x] = area / A0 - 1;
+    }
+    for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
+      const i = y * NX + x, u = x * HU, v = y * HV;
+      let st = 0, n = 0;
+      if (x < NX - 1 && y < NY - 1) { st += cellS[y * (NX - 1) + x]; n++; }
+      if (x > 0 && y < NY - 1) { st += cellS[y * (NX - 1) + x - 1]; n++; }
+      if (x < NX - 1 && y > 0) { st += cellS[(y - 1) * (NX - 1) + x]; n++; }
+      if (x > 0 && y > 0) { st += cellS[(y - 1) * (NX - 1) + x - 1]; n++; }
+      st = n ? st / n : 0;
+      let h = -st * .35;
+      if (press && pressAmt > .02) {
+        const dx = u - press.u, dy = v - press.v, d = Math.sqrt(dx * dx + dy * dy);
+        h += pressAmt * (-Math.exp(-(d * d) / (.16 * .16) * 1.4) * .85 + Math.exp(-Math.pow(d - .30, 2) / (.13 * .13)) * .40);
+      }
+      hF[i] = Math.max(-1, Math.min(1, h));
+    }
+    const kh = Math.min(1, dt * 9);
+    for (let i = 0; i < NV; i++) hS[i] += (hF[i] - hS[i]) * kh;
   }
   function step(now) {
     if (!cv.isConnected) { if (io) io.disconnect(); return; }
@@ -3840,42 +3953,17 @@ function startJelly(cv, img) {
     let dt = Math.min(.033, (now - last) / 1000); last = now; if (dt <= 0) dt = .016;
     const t = (now - t0) / 1000;
     sizeCanvas(); if (!W) return;
-    pressAmt += (pressTarget - pressAmt) * Math.min(1, dt * 8);
-    const sub = 2, sdt = dt / sub, R = .40;
-    for (let s = 0; s < sub; s++) {
-      for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
-        const i = y * NX + x, u = x / (NX - 1), v = y / (NY - 1);
-        let fx = -ox[i] * 105 - vx[i] * 7.0, fy = -oy[i] * 105 - vy[i] * 7.0;
-        let ax = 0, ay = 0, n = 0;
-        if (x > 0) { ax += ox[i - 1]; ay += oy[i - 1]; n++; }
-        if (x < NX - 1) { ax += ox[i + 1]; ay += oy[i + 1]; n++; }
-        if (y > 0) { ax += ox[i - NX]; ay += oy[i - NX]; n++; }
-        if (y < NY - 1) { ax += ox[i + NX]; ay += oy[i + NX]; n++; }
-        fx += (ax / n - ox[i]) * 55; fy += (ay / n - oy[i]) * 55;
-        if (press && pressAmt > .02) {
-          const dx = press.u - u, dy = press.v - v, d = Math.sqrt(dx * dx + dy * dy);
-          if (d < R) {
-            const f = 1 - d / R, pull = f * f * pressAmt * 300;
-            fx += dx * pull + press.vx * f * 26;
-            fy += dy * pull + press.vy * f * 26;
-          } else if (d < R * 1.7) {
-            const f = 1 - (d - R) / (R * .7), push = f * pressAmt * 26;
-            fx += (-dx / (d || 1)) * push; fy += (-dy / (d || 1)) * push;
-          }
-        }
-        vx[i] += fx * sdt; vy[i] += fy * sdt;
-      }
-      for (let i = 0; i < NV; i++) { ox[i] = Math.max(-.22, Math.min(.22, ox[i] + vx[i] * sdt)); oy[i] = Math.max(-.22, Math.min(.22, oy[i] + vy[i] * sdt)); }
-    }
-    /* render: warped tiles */
+    physics(dt);
     ctx.clearRect(0, 0, W, H);
     const sw = img.width / (NX - 1), sh = img.height / (NY - 1);
     const PX = new Float32Array(NV), PY = new Float32Array(NV);
     for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
-      const i = y * NX + x, u = x / (NX - 1), v = y / (NY - 1);
+      const i = y * NX + x, u = x * HU, v = y * HV;
       const br = Math.sin(3.14159 * u) * Math.sin(3.14159 * v);
-      PX[i] = (PADF + (u + ox[i] + Math.sin(t * .9) * .0035 * br) * HEARTF) * W;
-      PY[i] = (PADF + (v + oy[i] + Math.cos(t * .7) * .003 * br) * HEARTF) * H;
+      const gx = (x < NX - 1 ? hS[i + 1] : hS[i]) - (x > 0 ? hS[i - 1] : hS[i]);
+      const gy = (y < NY - 1 ? hS[i + NX] : hS[i]) - (y > 0 ? hS[i - NX] : hS[i]);
+      PX[i] = (PADF + (u + ox[i] + Math.sin(t * .9) * .0035 * br - gx * .012) * HEARTF) * W;
+      PY[i] = (PADF + (v + oy[i] + Math.cos(t * .7) * .003 * br - gy * .012) * HEARTF) * H;
     }
     for (let y = 0; y < NY - 1; y++) for (let x = 0; x < NX - 1; x++) {
       const i00 = y * NX + x, i10 = i00 + 1, i01 = i00 + NX, i11 = i01 + 1;
@@ -3883,30 +3971,56 @@ function startJelly(cv, img) {
       const dy0 = (PY[i00] + PY[i10]) / 2, dy1 = (PY[i01] + PY[i11]) / 2;
       ctx.drawImage(img, x * sw, y * sh, sw + 1, sh + 1, dx0 - .8, dy0 - .8, (dx1 - dx0) + 1.6, (dy1 - dy0) + 1.6);
     }
-    /* overlays, clipped to the heart by source-atop */
+    /* gel shading from the height field, clipped to the heart */
     ctx.globalCompositeOperation = 'source-atop';
+    for (let y = 0; y < NY - 1; y++) for (let x = 0; x < NX - 1; x++) {
+      const i00 = y * NX + x, i10 = i00 + 1, i01 = i00 + NX, i11 = i01 + 1;
+      const hz = (hS[i00] + hS[i10] + hS[i01] + hS[i11]) / 4;
+      const spec = ((hS[i10] + hS[i11]) - (hS[i00] + hS[i01])) * .9 + ((hS[i00] + hS[i10]) - (hS[i01] + hS[i11])) * .7;
+      let r = 0, g = 0, b = 0, a = 0;
+      if (hz < 0) { r = 138; g = 26; b = 74; a = Math.min(.34, -hz * .38); }
+      else { r = 255; g = 244; b = 250; a = Math.min(.22, hz * .26); }
+      if (spec > .02) { r = 255; g = 255; b = 255; a = Math.max(a, Math.min(.30, spec * .30)); }
+      else if (spec < -.02) { r = 120; g = 20; b = 64; a = Math.max(a, Math.min(.26, -spec * .26)); }
+      if (a < .012) continue;
+      ctx.beginPath();
+      ctx.moveTo(PX[i00], PY[i00]); ctx.lineTo(PX[i10], PY[i10]); ctx.lineTo(PX[i11], PY[i11]); ctx.lineTo(PX[i01], PY[i01]);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + a.toFixed(3) + ')';
+      ctx.fill();
+    }
     const band = ((t % 9) / 9) * 2.2 - .6;
     const lg = ctx.createLinearGradient((band - .25) * W, 0, (band + .25) * W, H * .35);
-    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.075)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.07)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
-    if (press && pressAmt > .04) {
-      const px = (PADF + press.u * HEARTF) * W, py = (PADF + press.v * HEARTF) * H, rr = R * HEARTF * W * .95;
-      const rg = ctx.createRadialGradient(px, py, rr * .08, px, py, rr);
-      rg.addColorStop(0, 'rgba(150,30,80,.20)'); rg.addColorStop(.55, 'rgba(150,30,80,.05)'); rg.addColorStop(.85, 'rgba(255,255,255,.10)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = rg; ctx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
-    }
+    /* internal particles: advected by the gel flow, parallax by depth */
     for (let k = 0; k < SP.length; k++) {
       const p = SP[k];
-      if (press) { const dx = p.u - press.u, dy = p.v - press.v, d2 = dx * dx + dy * dy; if (d2 < .16) { const f = (1 - Math.sqrt(d2) / .4); p.su += press.vx * f * dt * 2.4; p.sv += press.vy * f * dt * 2.4; } }
-      p.su *= (1 - dt * 1.6); p.sv *= (1 - dt * 1.6);
-      let nu = p.u + p.su * dt, nv = p.v + p.sv * dt + p.sink * dt;
-      if (nv > .98) { nv = .06; nu = .15 + Math.random() * .7; }
-      if (jellyHit(nu, nv)) { p.u = nu; p.v = nv; } else { p.su = 0; p.sv = 0; }
-      const o = sampleO(p.u, p.v);
-      const sx = (PADF + (p.u + o.x) * HEARTF) * W, sy = (PADF + (p.v + o.y) * HEARTF) * H;
-      const tw = .22 + .5 * Math.abs(Math.sin(t * 1.4 + p.ph));
-      ctx.beginPath(); ctx.arc(sx, sy, p.r * (W / 230), 0, 6.283);
-      ctx.fillStyle = 'rgba(255,255,255,' + tw.toFixed(3) + ')'; ctx.fill();
+      const fv = sampleF(vx, vy, p.u, p.v), par = .5 + .5 * p.depth;
+      p.su += (fv.x * par - p.su) * Math.min(1, dt * 5);
+      p.sv += (fv.y * par - p.sv) * Math.min(1, dt * 5);
+      let nu = p.u + p.su * dt, nv = p.v + p.sv * dt + p.drift * dt;
+      if (nv < .04 || nv > .97 || nu < .03 || nu > .97) { const np = spawn(p.kind); p.u = np.u; p.v = np.v; p.su = 0; p.sv = 0; }
+      else if (jellyHit(nu, nv)) { p.u = nu; p.v = nv; }
+      const o = sampleF(ox, oy, p.u, p.v);
+      const sx = (PADF + (p.u + o.x * par) * HEARTF) * W, sy = (PADF + (p.v + o.y * par) * HEARTF) * H;
+      const rr = p.r * (W / 230) * (.55 + .65 * p.depth);
+      if (p.kind === 'bubble') {
+        ctx.beginPath(); ctx.arc(sx, sy, rr, 0, 6.283);
+        ctx.strokeStyle = 'rgba(255,255,255,' + (.16 + .14 * p.depth).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, rr * .32); ctx.stroke();
+        ctx.beginPath(); ctx.arc(sx - rr * .3, sy - rr * .3, rr * .28, 0, 6.283);
+        ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
+      } else if (p.kind === 'star') {
+        const tw = .3 + .45 * Math.abs(Math.sin(t * 1.1 + p.ph));
+        ctx.strokeStyle = 'rgba(255,246,250,' + tw.toFixed(3) + ')'; ctx.lineWidth = Math.max(1, rr * .3);
+        ctx.beginPath();
+        ctx.moveTo(sx - rr, sy); ctx.lineTo(sx + rr, sy); ctx.moveTo(sx, sy - rr); ctx.lineTo(sx, sy + rr);
+        ctx.stroke();
+      } else {
+        const tw = (.14 + .4 * Math.abs(Math.sin(t * 1.4 + p.ph))) * (.45 + .55 * p.depth);
+        ctx.beginPath(); ctx.arc(sx, sy, rr, 0, 6.283);
+        ctx.fillStyle = 'rgba(255,255,255,' + tw.toFixed(3) + ')'; ctx.fill();
+      }
     }
     ctx.globalCompositeOperation = 'source-over';
   }
