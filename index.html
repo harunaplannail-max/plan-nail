@@ -3789,18 +3789,22 @@ function ccBoardCard(n, ordered, segs, used, slotOverride) {
       el.style.backgroundImage = 'url("' + e.img + '")';
       if (e.op != null) el.style.opacity = e.op;
       if (e.rot) el.style.transform = 'rotate(' + e.rot + 'deg)';
-      if (e.sq) { el.classList.add('sq'); el.style.setProperty('--r', (e.rot || 0) + 'deg'); el.style.transform = '';
-        let sqT = 0;
-        const sqOn = (e) => { if (e && e.cancelable) e.preventDefault(); sqT = Date.now(); el.classList.add('press'); };
-        const sqOff = () => { const d = 180 - (Date.now() - sqT); if (d > 0) setTimeout(() => el.classList.remove('press'), d); else el.classList.remove('press'); };
+      if (e.sq) { const sqRot = e.rot || 0, sqBase = 'rotate(' + sqRot + 'deg)';
+        el.style.transform = sqBase;
+        let sqT = 0, sqTimer = null;
+        const sqOn = (ev) => { if (ev && ev.cancelable) ev.preventDefault(); sqT = Date.now();
+          if (sqTimer) { clearTimeout(sqTimer); sqTimer = null; }
+          el.style.transition = 'transform .1s ease-out'; el.style.transform = sqBase + ' scale(1.18,.76)'; };
+        const sqOff = () => { const back = () => { el.style.transition = 'transform .28s cubic-bezier(.3,1.6,.4,1)'; el.style.transform = sqBase; };
+          const d = 180 - (Date.now() - sqT); if (d > 0) sqTimer = setTimeout(back, d); else back(); };
         el.addEventListener('touchstart', sqOn, { passive: false });
-        el.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-        el.addEventListener('contextmenu', (e) => e.preventDefault());
+        el.addEventListener('touchmove', (ev) => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
         el.addEventListener('touchend', sqOff);
         el.addEventListener('touchcancel', sqOff);
         el.addEventListener('pointerdown', sqOn);
         el.addEventListener('pointerup', sqOff);
-        el.addEventListener('pointercancel', sqOff); }
+        el.addEventListener('pointercancel', sqOff);
+        el.addEventListener('contextmenu', (ev) => ev.preventDefault()); }
       card.appendChild(el);
     });
   } else {
