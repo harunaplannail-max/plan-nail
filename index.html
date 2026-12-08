@@ -3775,7 +3775,7 @@ function jellyHit(u, v) {
 }
 function initJellyHeart(el, imgUrl) {
   const cv = document.createElement('canvas');
-  cv.style.cssText = 'width:100%;height:100%;display:block;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none';
+  cv.style.cssText = 'position:absolute;left:-28%;top:-28%;width:156%;height:156%;display:block;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none';
   el.appendChild(cv);
   const img = new Image();
   img.onload = () => { try { startJelly(cv, img); } catch (e) { el.style.backgroundImage = 'url("' + imgUrl + '")'; cv.remove(); } };
@@ -3784,6 +3784,7 @@ function initJellyHeart(el, imgUrl) {
 }
 function startJelly(cv, img) {
   const ctx = cv.getContext('2d');
+  const PADF = 0.28 / 1.56, HEARTF = 1 / 1.56; /* canvas is 156% of the heart box, centred */
   const NX = 26, NY = 22, NV = NX * NY;
   const ox = new Float32Array(NV), oy = new Float32Array(NV), vx = new Float32Array(NV), vy = new Float32Array(NV);
   let W = 0, H = 0;
@@ -3802,7 +3803,7 @@ function startJelly(cv, img) {
     SP.push({ u, v, su: 0, sv: 0, r: .8 + Math.random() * 1.5, ph: Math.random() * 6.283, sink: .0035 + Math.random() * .008 });
   }
   let press = null, pressAmt = 0, pressTarget = 0, last = performance.now(), t0 = last, active = true;
-  function uvFromEvent(e) { const r = cv.getBoundingClientRect(); return { u: (e.clientX - r.left) / r.width, v: (e.clientY - r.top) / r.height }; }
+  function uvFromEvent(e) { const r = cv.getBoundingClientRect(); return { u: ((e.clientX - r.left) / r.width - PADF) / HEARTF, v: ((e.clientY - r.top) / r.height - PADF) / HEARTF }; }
   cv.addEventListener('pointerdown', (e) => {
     const p = uvFromEvent(e); if (!jellyHit(p.u, p.v)) return;
     e.preventDefault();
@@ -3864,7 +3865,7 @@ function startJelly(cv, img) {
         }
         vx[i] += fx * sdt; vy[i] += fy * sdt;
       }
-      for (let i = 0; i < NV; i++) { ox[i] += vx[i] * sdt; oy[i] += vy[i] * sdt; }
+      for (let i = 0; i < NV; i++) { ox[i] = Math.max(-.22, Math.min(.22, ox[i] + vx[i] * sdt)); oy[i] = Math.max(-.22, Math.min(.22, oy[i] + vy[i] * sdt)); }
     }
     /* render: warped tiles */
     ctx.clearRect(0, 0, W, H);
@@ -3873,8 +3874,8 @@ function startJelly(cv, img) {
     for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
       const i = y * NX + x, u = x / (NX - 1), v = y / (NY - 1);
       const br = Math.sin(3.14159 * u) * Math.sin(3.14159 * v);
-      PX[i] = (u + ox[i] + Math.sin(t * .9) * .0035 * br) * W;
-      PY[i] = (v + oy[i] + Math.cos(t * .7) * .003 * br) * H;
+      PX[i] = (PADF + (u + ox[i] + Math.sin(t * .9) * .0035 * br) * HEARTF) * W;
+      PY[i] = (PADF + (v + oy[i] + Math.cos(t * .7) * .003 * br) * HEARTF) * H;
     }
     for (let y = 0; y < NY - 1; y++) for (let x = 0; x < NX - 1; x++) {
       const i00 = y * NX + x, i10 = i00 + 1, i01 = i00 + NX, i11 = i01 + 1;
@@ -3889,7 +3890,7 @@ function startJelly(cv, img) {
     lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.075)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
     if (press && pressAmt > .04) {
-      const px = press.u * W, py = press.v * H, rr = R * W * .95;
+      const px = (PADF + press.u * HEARTF) * W, py = (PADF + press.v * HEARTF) * H, rr = R * HEARTF * W * .95;
       const rg = ctx.createRadialGradient(px, py, rr * .08, px, py, rr);
       rg.addColorStop(0, 'rgba(150,30,80,.20)'); rg.addColorStop(.55, 'rgba(150,30,80,.05)'); rg.addColorStop(.85, 'rgba(255,255,255,.10)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = rg; ctx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
@@ -3902,7 +3903,7 @@ function startJelly(cv, img) {
       if (nv > .98) { nv = .06; nu = .15 + Math.random() * .7; }
       if (jellyHit(nu, nv)) { p.u = nu; p.v = nv; } else { p.su = 0; p.sv = 0; }
       const o = sampleO(p.u, p.v);
-      const sx = (p.u + o.x) * W, sy = (p.v + o.y) * H;
+      const sx = (PADF + (p.u + o.x) * HEARTF) * W, sy = (PADF + (p.v + o.y) * HEARTF) * H;
       const tw = .22 + .5 * Math.abs(Math.sin(t * 1.4 + p.ph));
       ctx.beginPath(); ctx.arc(sx, sy, p.r * (W / 230), 0, 6.283);
       ctx.fillStyle = 'rgba(255,255,255,' + tw.toFixed(3) + ')'; ctx.fill();
