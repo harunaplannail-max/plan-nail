@@ -3850,7 +3850,7 @@ function startJelly(cv, img) {
   function physics(dt) {
     const sub = 2, sdt = dt / sub, R = .42;
     if (press) holdT += dt; else holdT = 0;
-    const creep = 1 + .22 * Math.min(1, holdT / 1.6);
+    const creep = 1 + .12 * Math.min(1, holdT / 1.6);
     const target = press ? press.str * creep : 0;
     pressAmt += (target - pressAmt) * Math.min(1, dt / .16);
     for (let s = 0; s < sub; s++) {
@@ -3868,8 +3868,8 @@ function startJelly(cv, img) {
           const dx = press.u - pu, dy = press.v - pv, d = Math.sqrt(dx * dx + dy * dy);
           if (d < R) {
             const f = 1 - d / R;
-            fx += (dx * f * f * 250 + press.vx * f * 30) * pressAmt;
-            fy += (dy * f * f * 250 + press.vy * f * 30) * pressAmt;
+            fx += (dx * f * f * 185 + press.vx * f * 24) * pressAmt;
+            fy += (dy * f * f * 185 + press.vy * f * 24) * pressAmt;
           }
         }
         vx[i] += fx * sdt; vy[i] += fy * sdt;
@@ -3916,7 +3916,7 @@ function startJelly(cv, img) {
           }
         }
       }
-      for (let i = 0; i < NV; i++) { ox[i] = Math.max(-.24, Math.min(.24, ox[i])); oy[i] = Math.max(-.24, Math.min(.24, oy[i])); }
+      for (let i = 0; i < NV; i++) { ox[i] = Math.max(-.21, Math.min(.21, ox[i])); oy[i] = Math.max(-.21, Math.min(.21, oy[i])); }
     }
     /* height field: press dent + bulge ring, minus thinning where stretched */
     for (let y = 0; y < NY - 1; y++) for (let x = 0; x < NX - 1; x++) {
@@ -3939,7 +3939,7 @@ function startJelly(cv, img) {
       let h = -st * .35;
       if (press && pressAmt > .02) {
         const dx = u - press.u, dy = v - press.v, d = Math.sqrt(dx * dx + dy * dy);
-        h += pressAmt * (-Math.exp(-(d * d) / (.16 * .16) * 1.4) * .85 + Math.exp(-Math.pow(d - .30, 2) / (.13 * .13)) * .40);
+        h += pressAmt * (-Math.exp(-(d * d) / (.16 * .16) * 1.4) * .68 + Math.exp(-Math.pow(d - .30, 2) / (.13 * .13)) * .32);
       }
       hF[i] = Math.max(-1, Math.min(1, h));
     }
