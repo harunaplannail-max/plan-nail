@@ -3818,6 +3818,80 @@ function startJelly(cv, img) {
   for (let i = 0; i < 7; i++) SP.push(spawn('star'));
   for (let i = 0; i < 13; i++) SP.push(spawn('bubble'));
   let press = null, pressAmt = 0, holdT = 0, last = performance.now(), t0 = last, active = true;
+  /* smooth outline: marching-squares contour of the mask, Chaikin-smoothed.
+     Deformed by the same field as the mesh, so the rim stays a smooth slime
+     curve no matter how hard the gel is squeezed (no tile staircase). */
+  const CONTOUR = (() => {
+    const bits = jellyMaskBits(), MW = JELLY_MASK.w, MH = JELLY_MASK.h;
+    const val = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 0 : bits[y * MW + x];
+    const TAB = { 1: [['L','B']], 2: [['B','R']], 3: [['L','R']], 4: [['T','R']], 5: [['T','L'],['B','R']],
+      6: [['T','B']], 7: [['T','L']], 8: [['T','L']], 9: [['T','B']], 10: [['T','R'],['L','B']],
+      11: [['T','R']], 12: [['L','R']], 13: [['B','R']], 14: [['L','B']] };
+    const adj = new Map(), coord = new Map();
+    /* canonical edge identity: an h-edge is named by its left pixel, a v-edge
+       by its top pixel, so neighbouring cells share the same key */
+    const canon = (e, x, y) => {
+      if (e === 'T') return ['h:' + x + ',' + y, [(x + 1) / MW, (y + .5) / MH]];
+      if (e === 'B') return ['h:' + x + ',' + (y + 1), [(x + 1) / MW, (y + 1.5) / MH]];
+      if (e === 'L') return ['v:' + x + ',' + y, [(x + .5) / MW, (y + 1) / MH]];
+      return ['v:' + (x + 1) + ',' + y, [(x + 1.5) / MW, (y + 1) / MH]];
+    };
+    const link = (e1, x1, y1, e2, x2, y2) => {
+      const [k1, p1] = canon(e1, x1, y1), [k2, p2] = canon(e2, x2, y2);
+      coord.set(k1, p1); coord.set(k2, p2);
+      if (!adj.has(k1)) adj.set(k1, []);
+      if (!adj.has(k2)) adj.set(k2, []);
+      adj.get(k1).push(k2); adj.get(k2).push(k1);
+    };
+    const E = { T: (x, y) => ['T', x, y], B: (x, y) => ['B', x, y], L: (x, y) => ['L', x, y], R: (x, y) => ['R', x, y] };
+    for (let y = 0; y < MH - 1; y++) for (let x = 0; x < MW - 1; x++) {
+      const c = (val(x, y) << 3) | (val(x + 1, y) << 2) | (val(x + 1, y + 1) << 1) | val(x, y + 1);
+      const segs = TAB[c]; if (!segs) continue;
+      for (const [e1, e2] of segs) { const a = E[e1](x, y), b = E[e2](x, y); link(a[0], a[1], a[2], b[0], b[1], b[2]); }
+    }
+    /* walk the longest loop */
+    let best = null;
+    const seen = new Set();
+    for (const start of adj.keys()) {
+      if (seen.has(start)) continue;
+      const loop = [start]; seen.add(start);
+      let prev = null, cur = start;
+      for (let guard = 0; guard < 10000; guard++) {
+        const ns = adj.get(cur) || [];
+        const nxt = ns.find(k => k !== prev);
+        if (nxt == null || nxt === start) break;
+        loop.push(nxt); seen.add(nxt); prev = cur; cur = nxt;
+      }
+      if (!best || loop.length > best.length) best = loop;
+    }
+    let pts = (best || []).map(k => coord.get(k));
+    for (let it = 0; it < 2 && pts.length > 8; it++) {
+      const out = [];
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i], q = pts[(i + 1) % pts.length];
+        out.push([p[0] * .75 + q[0] * .25, p[1] * .75 + q[1] * .25], [p[0] * .25 + q[0] * .75, p[1] * .25 + q[1] * .75]);
+      }
+      pts = out;
+    }
+    if (pts.length > 360) pts = pts.filter((_, i) => i % 2 === 0);
+    return pts;
+  })();
+  function deformPoint(u, v, t) {
+    const o = sampleF(ox, oy, u, v);
+    const br = Math.sin(3.14159 * u) * Math.sin(3.14159 * v);
+    return [ (PADF + (u + o.x + Math.sin(t * .9) * .0035 * br) * HEARTF) * W,
+             (PADF + (v + o.y + Math.cos(t * .7) * .003 * br) * HEARTF) * H ];
+  }
+  function tracePath(pts) {
+    const n = pts.length; if (n < 3) return;
+    ctx.beginPath();
+    ctx.moveTo((pts[0][0] + pts[n - 1][0]) / 2, (pts[0][1] + pts[n - 1][1]) / 2);
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], q = pts[(i + 1) % n];
+      ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+    }
+    ctx.closePath();
+  }
   function uvFromEvent(e) { const r = cv.getBoundingClientRect(); return { u: ((e.clientX - r.left) / r.width - PADF) / HEARTF, v: ((e.clientY - r.top) / r.height - PADF) / HEARTF }; }
   cv.addEventListener('pointerdown', (e) => {
     const p = uvFromEvent(e); if (!jellyHit(p.u, p.v)) return;
@@ -3956,6 +4030,10 @@ function startJelly(cv, img) {
     sizeCanvas(); if (!W) return;
     physics(dt);
     ctx.clearRect(0, 0, W, H);
+    const CP = CONTOUR.map(p => deformPoint(p[0], p[1], t));
+    ctx.save();
+    tracePath(CP);
+    ctx.clip();
     const sw = img.width / (NX - 1), sh = img.height / (NY - 1);
     const PX = new Float32Array(NV), PY = new Float32Array(NV);
     for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
@@ -3970,7 +4048,7 @@ function startJelly(cv, img) {
       const i00 = y * NX + x, i10 = i00 + 1, i01 = i00 + NX, i11 = i01 + 1;
       const dx0 = (PX[i00] + PX[i01]) / 2, dx1 = (PX[i10] + PX[i11]) / 2;
       const dy0 = (PY[i00] + PY[i10]) / 2, dy1 = (PY[i01] + PY[i11]) / 2;
-      ctx.drawImage(img, x * sw, y * sh, sw + 1, sh + 1, dx0 - .8, dy0 - .8, (dx1 - dx0) + 1.6, (dy1 - dy0) + 1.6);
+      ctx.drawImage(img, x * sw, y * sh, sw + 1, sh + 1, dx0 - 1.2, dy0 - 1.2, (dx1 - dx0) + 2.4, (dy1 - dy0) + 2.4);
     }
     /* gel shading from the height field, clipped to the heart */
     ctx.globalCompositeOperation = 'source-atop';
@@ -3994,6 +4072,15 @@ function startJelly(cv, img) {
     const lg = ctx.createLinearGradient((band - .25) * W, 0, (band + .25) * W, H * .35);
     lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.07)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    /* wet gloss sitting on the bulge (follows the finger while pressing) */
+    {
+      const gu = press ? Math.max(.08, Math.min(.92, press.u - .05)) : .36;
+      const gv = press ? Math.max(.08, Math.min(.92, press.v - .07)) : .30;
+      const gp = deformPoint(gu, gv, t);
+      const gr = ctx.createRadialGradient(gp[0], gp[1], 0, gp[0], gp[1], W * .24);
+      gr.addColorStop(0, 'rgba(255,255,255,.20)'); gr.addColorStop(.55, 'rgba(255,255,255,.07)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    }
     /* internal particles: advected by the gel flow, parallax by depth */
     for (let k = 0; k < SP.length; k++) {
       const p = SP[k];
@@ -4024,6 +4111,23 @@ function startJelly(cv, img) {
       }
     }
     ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
+    /* glossy rim: a soft light line on the outline itself + a faint outer bloom */
+    ctx.save();
+    tracePath(CP);
+    ctx.clip();
+    ctx.lineWidth = Math.max(2.5, W * .014);
+    ctx.strokeStyle = 'rgba(255,238,246,.30)';
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    tracePath(CP);
+    ctx.shadowColor = 'rgba(255,130,180,.30)';
+    ctx.shadowBlur = W * .018;
+    ctx.lineWidth = Math.max(1, W * .004);
+    ctx.strokeStyle = 'rgba(255,205,228,.20)';
+    ctx.stroke();
+    ctx.restore();
   }
   requestAnimationFrame(step);
 }
