@@ -420,10 +420,12 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .cd-true-size-label{font-size:.72rem;letter-spacing:.14em;color:var(--gray-mid);}
 .cd-true-size-cap{font-size:1rem;color:var(--white);font-weight:600;letter-spacing:.03em;}
 .cd-true-size-box{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:center;min-width:44mm;min-height:24mm;}
-.cd-true-size-stage{position:relative;width:12mm;height:16mm;flex:none;}
+.cd-true-size-stage{position:relative;width:15mm;height:20mm;flex:none;}
 .cd-nail{position:absolute;inset:0;width:100%;height:100%;display:block;}
 .cd-true-size-box img{width:11.54mm;height:auto;display:block;}
 .cd-true-size-stage img{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);}
+.cd-true-size-pieces{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);display:none;align-items:center;justify-content:center;gap:1mm;}
+.cd-true-size-pieces img{position:static;transform:none;flex:none;height:auto;}
 .cd-true-size-note{font-size:.62rem;color:var(--gray-mid);letter-spacing:.08em;}
 .cd-true-size-scale{display:flex;flex-direction:column;align-items:center;gap:3px;}
 .cd-true-size-bar{display:block;width:10mm;height:2px;background:var(--white);opacity:.9;border-radius:1px;}
@@ -1755,9 +1757,9 @@ function menuLightboxNav(dir){ menuLbIndex=(menuLbIndex+dir+menuImages.length)%m
     </div>
     <div class="cd-true-size" id="cdTrueSize">
       <div class="cd-true-size-head"><span class="cd-true-size-label">実際の大きさ</span><span class="cd-true-size-cap" id="cdTrueSizeCap"></span></div>
-      <div class="cd-true-size-row"><div class="cd-true-size-box"><div class="cd-true-size-stage"><svg class="cd-nail" viewBox="0 0 120 160" aria-hidden="true"><path d="M60 3 C94 3 111 38 111 82 C111 126 91 157 60 157 C29 157 9 126 9 82 C9 38 26 3 60 3 Z" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.38)" stroke-width="2"/><path d="M60 3 C94 3 111 38 111 82 C111 90 110 98 108 105 C88 92 32 92 12 105 C10 98 9 90 9 82 C9 38 26 3 60 3 Z" fill="rgba(255,255,255,.10)"/><path d="M22 138 C36 148 84 148 98 138" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-linecap="round"/></svg><img id="cdTrueSizeImg" alt="実際の大きさ"></div></div><div class="cd-holo-box" id="cdHoloBox"><canvas id="cdHoloCanvas"></canvas><span class="cd-holo-label">HOLO</span></div></div>
+      <div class="cd-true-size-row"><div class="cd-true-size-box"><div class="cd-true-size-stage"><svg class="cd-nail" viewBox="0 0 120 160" aria-hidden="true"><path d="M60 3 C94 3 111 38 111 82 C111 126 91 157 60 157 C29 157 9 126 9 82 C9 38 26 3 60 3 Z" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.38)" stroke-width="2"/><path d="M60 3 C94 3 111 38 111 82 C111 90 110 98 108 105 C88 92 32 92 12 105 C10 98 9 90 9 82 C9 38 26 3 60 3 Z" fill="rgba(255,255,255,.10)"/><path d="M22 138 C36 148 84 148 98 138" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-linecap="round"/></svg><img id="cdTrueSizeImg" alt="実際の大きさ"><div class="cd-true-size-pieces" id="cdTrueSizePieces"></div></div></div><div class="cd-holo-box" id="cdHoloBox"><canvas id="cdHoloCanvas"></canvas><span class="cd-holo-label">HOLO</span></div></div>
       <div class="cd-true-size-scale"><span class="cd-true-size-bar"></span><span class="cd-true-size-bar-label">10mm</span></div>
-      <div class="cd-true-size-note">爪（幅12mm）と比べた大きさの目安です</div>
+      <div class="cd-true-size-note">爪（幅15mm）と比べた大きさの目安です</div>
     </div>
     <div class="cd-body">
       <div class="cd-name-row"><h3 id="cdName" class="cd-name"></h3><span class="cd-maker-logo" id="cdMakerLogo" style="display:none;"><img id="cdMakerLogoImg" alt=""></span></div>
@@ -2046,6 +2048,14 @@ const SHOW_PARTS_PRICE = false; // 価格が決まったらtrueに戻すだけ�
 // 「6×6×3」のように縦×横×厚みで3つ数字がある場合、3つ目(厚み)は見た目の大きさに
 // ほぼ影響しないため無視し、最初の2つ(縦×横)だけで面積相当を計算する。
 // 「13×10.5」のように2つだけの場合はその2つをそのまま使う。1つだけならそのまま採用。
+function parseSizeList(sizeVal) {
+  if (sizeVal == null) return null;
+  var s = String(sizeVal);
+  if (s.indexOf('/') < 0) return null;
+  var nums = s.split('/').map(function (v) { return parseFloat(v); }).filter(function (v) { return isFinite(v) && v > 0; });
+  return nums.length >= 2 ? nums.sort(function (a, b) { return a - b; }) : null;
+}
+
 function extractSizeMetric(sizeVal) {
   if (sizeVal == null) return null;
   const matches = String(sizeVal).match(/\d+(\.\d+)?/g);
@@ -4641,7 +4651,10 @@ function openColorDetail(c, fromHistory) {
   const trueSizeMetric = c.size != null ? extractSizeMetric(c.size) : null;
   if (trueSizeMetric != null && trueSizeMetric > 0) {
     trueSizeEl.style.display = 'flex';
-    document.getElementById('cdTrueSizeCap').textContent = c.size + 'mm';
+    const sizeListCap = parseSizeList(c.size);
+    document.getElementById('cdTrueSizeCap').textContent = sizeListCap ? sizeListCap.join(' / ') + 'mm' : c.size + 'mm';
+    const tsPiecesEl = document.getElementById('cdTrueSizePieces');
+    if (tsPiecesEl) { tsPiecesEl.style.display = 'none'; tsPiecesEl.innerHTML = ''; }
     const tsImg = document.getElementById('cdTrueSizeImg');
     const nailEl = trueSizeEl.querySelector('.cd-nail');
     if (nailEl) nailEl.style.display = '';
@@ -4679,6 +4692,27 @@ function openColorDetail(c, fromHistory) {
     } else {
       tsImg.style.display = 'none';
       if (nailEl) nailEl.style.display = 'none';
+    }
+    if (sizeListCap && tsPiecesEl && tsCandidates.length) {
+      tsImg.style.display = 'none';
+      tsPiecesEl.style.display = 'flex';
+      sizeListCap.forEach(function (sz) {
+        const pim = document.createElement('img');
+        pim.alt = '';
+        pim.style.width = (sz * 1.25).toFixed(2) + 'mm';
+        pim.src = tsCandidates[0];
+        tsPiecesEl.appendChild(pim);
+      });
+      probeSubjectBox(tsCandidates[0], function (rec) {
+        if (tsImg.__tsToken !== tsToken) return;
+        const bwPx = (rec.r - rec.l) * rec.nw;
+        if (!(bwPx > 0) || !(rec.nw > 0)) return;
+        const per = rec.nw / bwPx;
+        Array.prototype.forEach.call(tsPiecesEl.children, function (pim, i) {
+          const w = Math.min(40, Math.max(0.5, sizeListCap[i] * per));
+          pim.style.width = w.toFixed(2) + 'mm';
+        });
+      });
     }
     // 実寸画像(1粒画像)があるアイテムは、サイズ見本の横に「触れるホロ窓」を出す
     const holoBox = document.getElementById('cdHoloBox');
@@ -8333,6 +8367,8 @@ document.getElementById('topTapZone').addEventListener('click', () => {
   var imgUrl = '';
   var sizeVal = null;
   var drawW = 0; // 1粒の描画幅(px)。実寸(mm)×CSS px換算に、画像内の被写体範囲で補正した値
+  var sizeList = null; // サイズが複数あるパック(例 1/2.5/3/4)は粒ごとにサイズを割り当てる
+  var unitW = 0; // サイズ複数時: 被写体1mmあたりの描画px(画像全体幅ベース)
   var PXMM = 96 / 25.4;
   var pieces = [];
   var pointer = { x: -9999, y: -9999, px: -9999, py: -9999, down: false };
@@ -8353,10 +8389,12 @@ document.getElementById('topTapZone').addEventListener('click', () => {
       : 26;
     var base = Math.min(W, H) || 100;
     for (var i = 0; i < N; i++) {
+      var psz = sizeList ? sizeList[Math.floor(Math.random() * sizeList.length)] : 0;
       pieces.push({
         x: Math.random() * W, y: Math.random() * H,
         vx: 0, vy: 0,
-        r: drawW > 0 ? drawW / 2 : base * (0.05 + Math.random() * 0.075),
+        sz: psz,
+        r: sizeList ? (unitW > 0 ? unitW * psz / 2 : drawW / 2) : (drawW > 0 ? drawW / 2 : base * (0.05 + Math.random() * 0.075)),
         rot: Math.random() * 6.283,
         dr: Math.random() * 6.283
       });
@@ -8422,16 +8460,32 @@ document.getElementById('topTapZone').addEventListener('click', () => {
   window.__cdHoloStart = function (url, size) {
     if (url !== imgUrl) { imgUrl = url; img.src = url; }
     sizeVal = size;
+    sizeList = (typeof parseSizeList === 'function') ? parseSizeList(size) : null;
     // まず「画像全体 ≒ 実寸」で仮置きし、被写体範囲が測れたら正確な幅に直す
     var nums = (String(size == null ? '' : size).match(/\d+(\.\d+)?/g) || []).map(Number).filter(function (v) { return v > 0; });
-    drawW = nums.length ? Math.min.apply(null, nums) * PXMM : 0;
+    if (sizeList) {
+      unitW = PXMM;
+      drawW = sizeList[Math.floor(sizeList.length / 2)] * PXMM;
+    } else {
+      unitW = 0;
+      drawW = nums.length ? Math.min.apply(null, nums) * PXMM : 0;
+    }
     if (typeof probeSubjectBox === 'function' && typeof trueSizeImgWidthMm === 'function') {
       probeSubjectBox(url, function (rec) {
         if (imgUrl !== url) return; // 別のアイテムに切り替わっていたら捨てる
-        var mm = trueSizeImgWidthMm(sizeVal, rec);
-        if (mm != null && mm > 0) {
-          drawW = mm * PXMM;
-          for (var i = 0; i < pieces.length; i++) pieces[i].r = drawW / 2;
+        if (sizeList) {
+          var bwPx = (rec.r - rec.l) * rec.nw;
+          if (bwPx > 0 && rec.nw > 0) {
+            unitW = PXMM * rec.nw / bwPx;
+            drawW = unitW * sizeList[Math.floor(sizeList.length / 2)];
+            for (var i = 0; i < pieces.length; i++) if (pieces[i].sz) pieces[i].r = unitW * pieces[i].sz / 2;
+          }
+        } else {
+          var mm = trueSizeImgWidthMm(sizeVal, rec);
+          if (mm != null && mm > 0) {
+            drawW = mm * PXMM;
+            for (var i = 0; i < pieces.length; i++) pieces[i].r = drawW / 2;
+          }
         }
       });
     }
