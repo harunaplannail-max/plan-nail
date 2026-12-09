@@ -2928,6 +2928,17 @@ function closeColorOverlay() {
   setTimeout(() => { if (!el.classList.contains('open')) el.style.display = 'none'; }, 320);
 }
 
+// 共有用リンク: #colors で開いたら、データが揃い次第カラーチャートを直接開く
+if (location.hash === '#colors') {
+  let ccDeepTries = 0;
+  const ccDeepOpen = () => {
+    ccDeepTries++;
+    if (typeof notionMaterials !== 'undefined' && notionMaterials && notionMaterials.length) { openColorOverlay(); return; }
+    if (ccDeepTries < 50) setTimeout(ccDeepOpen, 400);
+  };
+  setTimeout(ccDeepOpen, 300);
+}
+
 function openPartsOverlay() {
   if (!partsGridBuilt) {
     partsGridBuilt = true;
