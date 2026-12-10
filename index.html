@@ -6759,7 +6759,8 @@ function openScatter(initialMood, allItems) {
     ...notionDesigns.map(it => ({...it, __src:'design'})),
     ...notionParts.map(it => ({...it, __src:'part'})),
     ...notionTrends.map(it => ({...it, __src:'trend'})),
-  ].filter(it => !scatterIsExcludedCategory(it.category));
+  ].filter(it => !scatterIsExcludedCategory(it.category))
+   .filter(it => (it.__src !== 'color' && it.__src !== 'part') || !isOutOfStock(it)); // 在庫なし(OUT)はPLAYにも出さない (2026-12-10 Haruna)
   const withImages = scatterAllItems.filter(it => it.thumb || it.photo || it.material);
   if (withImages.length) scatterAllItems = withImages;
 
