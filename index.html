@@ -567,6 +567,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .series-sw{
   aspect-ratio:3/4; border-radius:12px; position:relative; overflow:visible; cursor:pointer;
 }
+/* パーツのシリーズ表示は台座グレーに置く(白いパーツも埋もれない・実寸比とセットで 2026-12-10 Haruna D案) */
+.series-sw.ped{ background:linear-gradient(165deg,#a7aaaf,#81848a); box-shadow:inset 0 1px 2px rgba(255,255,255,.45), inset 0 -10px 16px rgba(0,0,0,.15), 0 5px 12px rgba(0,0,0,.20); }
 /* 登録済みの色はCOLORSグリッドと同じ見せ方(板を敷かず、チップ画像だけが浮かぶ) */
 .series-sw-img{ width:100%; height:100%; object-fit:contain; display:block;
   filter:drop-shadow(0 6px 12px rgba(0,0,0,.28)) drop-shadow(0 2px 20px rgba(0,0,0,.18)); }
@@ -5094,12 +5096,14 @@ function openSeriesPopup(seriesName) {
 
   // パーツの色違い: 同じシリーズ名のパーツを、そのまま並べる
   if (!rep && partMembers.length) {
+    // 実寸比: シリーズ内で最大のパーツを基準に、サイズ比そのままで並べる(底上げなし 2026-12-10 Haruna D案)
+    const partMaxSz = partMembers.reduce((mx, p) => Math.max(mx, extractSizeMetric(p.size) || 0), 0);
     const pDesc = (partMembers.find(p => p.seriesDesc) || {}).seriesDesc || '';
     descEl.textContent = formatDescText(pDesc);
     descEl.style.display = pDesc ? 'block' : 'none';
     partMembers.forEach(part => {
       const cell = document.createElement('div');
-      cell.className = 'series-sw';
+      cell.className = 'series-sw ped';
       const src = part.thumbSmall || part.thumb;
       const inner = src
         ? `<img class="series-sw-img" loading="lazy" decoding="async" src="${src}" alt="">`
@@ -5115,7 +5119,7 @@ function openSeriesPopup(seriesName) {
       cell.onclick = () => { closeSeriesPopup(); openColorDetail(part); };
       gridEl.appendChild(cell);
       const pim = cell.querySelector('img.series-sw-img');
-      if (pim) applyPopupStoneScale(cell, pim, src, sz);
+      if (pim) applyPopupStoneScale(cell, pim, src, sz, (partMaxSz > 0 && sz != null) ? Math.max(0.07, 0.94 * sz / partMaxSz) : null);
     });
     document.getElementById('seriesOverlay').classList.add('open');
     return;
@@ -6149,9 +6153,9 @@ function applyChartStoneScale(el, img, src, sizeMm, targetOverride) {
 // シリーズ/メーカー一覧(.series-sw, aspect 3/4)でも、チャートと同じ実測スケールで
 // 石の大きさを揃える。サムネイルの焼き込みスケールがバラバラ(同じ画像の使い回し等)
 // でも、DBのサイズ(mm)から測り直すので相対サイズが崩れない (2026-12-05 Haruna指摘)
-function applyPopupStoneScale(el, img, src, sizeMm) {
+function applyPopupStoneScale(el, img, src, sizeMm, targetOverride) {
   if (!src || !(sizeMm > 0)) return;
-  const target = chartStoneTarget(sizeMm);
+  const target = (targetOverride != null) ? targetOverride : chartStoneTarget(sizeMm);
   probeSubjectBox(src, rec => {
     if (!rec) return;
     if (!el.contains(img)) return;
