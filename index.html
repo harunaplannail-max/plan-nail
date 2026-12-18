@@ -800,9 +800,9 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 /* タイトルをボタンの真ん中に。左に代表チップがある大きいボタンは、右にも同じ幅の余白を取って全体の中央にそろえる */
 .glass-lam:not(.lam-sm) .lam-txt{margin-right:82px;}
 .glass-lam.lam-sm{justify-content:center;}
-.lam-t{padding-left:.3em;} /* 文字間隔(letter-spacing)の分、見た目の中央がずれるのを補正 */
-.lam-t{font-family:'Special Elite','Kosugi',sans-serif;font-size:1.45rem;font-weight:400;letter-spacing:.3em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4);}
-.lam-s{font-size:.6rem;letter-spacing:.14em;color:rgba(255,255,255,.62);margin-top:6px;font-family:'Courier New',monospace;}
+.lam-t{padding-left:.12em;} /* 文字間隔(letter-spacing)の分、見た目の中央がずれるのを補正 */
+.lam-t{font-family:'Special Elite','Kosugi',sans-serif;font-size:1.45rem;font-weight:400;letter-spacing:.12em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4);}
+.lam-s{font-size:.6rem;letter-spacing:.08em;color:rgba(255,255,255,.62);margin-top:6px;font-family:'Courier New',monospace;}
 .lam-go{position:relative;z-index:2;font-size:1rem;color:rgba(255,255,255,.85);}
 /* 小型バー(NEW IN / OUT OF STOCK)。COLORS/PARTSより一回り小さく横並び。
    上のセクション枠と密着しないよう余白を広めに取り、角丸・押し込みでボタンらしさを強調 */
@@ -812,7 +812,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .glass-lam.lam-sm .lam-s{font-size:.56rem;margin-top:2px;}
 .glass-lam.lam-sm .lam-go{font-size:1rem;}
 .glass-lam.lam-sm:active{transform:scale(.96);}
-.lam-t-sm{font-size:.72rem;letter-spacing:.14em;}
+.lam-t-sm{font-size:.72rem;letter-spacing:.1em;}
 /* アイコンボタン(Instagram・上に戻る)も同じ素通しガラス仕様に統一 */
 .btn-icon{
   position:relative;overflow:hidden;
@@ -2898,7 +2898,23 @@ function initPartsWindow() {
   // 「ツール」カテゴリ(クロスモールド等)は代表チップ・件数・カテゴリ概要のどこにも出さない
   const partsVisible = notionParts.filter(p => !scatterIsExcludedCategory(p.category));
   const first = partsVisible.find(p => p && (p.thumbSmall || p.thumb));
-  if (first) sw.style.backgroundImage = `url('${first.thumbSmall || first.thumb}')`;
+  if (first) {
+    const src = first.thumbSmall || first.thumb;
+    sw.style.backgroundImage = `url('${src}')`;
+    // パーツのサムネは画布(600px)が大きく被写体が小さいので、そのままだと入口で小さく見える。
+    // 被写体の範囲を測ってスウォッチいっぱいに見えるよう拡縮する(2026-12-18 Haruna「パーツの画像も小さすぎる」)
+    probeSubjectBox(src, (rec) => {
+      if (!rec) return;
+      const SW = 62, SH = 84;
+      const bw = Math.max(0.02, rec.r - rec.l), bh = Math.max(0.02, rec.b - rec.t);
+      const imgH = Math.min(1100, SH * 0.94 / bh);
+      const imgW = imgH * (rec.nw / rec.nh);
+      const left = (SW - bw * imgW) / 2 - rec.l * imgW;
+      const top = (SH - bh * imgH) / 2 - rec.t * imgH;
+      sw.style.setProperty('background-size', `${imgW}px ${imgH}px`, 'important');
+      sw.style.backgroundPosition = `${left}px ${top}px`;
+    });
+  }
   const cats = [...new Set(partsVisible.flatMap(p => (p.category||'').split(',')).map(s=>s.trim()).filter(Boolean))];
   sub.textContent = `${partsVisible.length} ITEMS` + (cats.length ? ` / ${cats.slice(0,3).join('・').toUpperCase()}` : '');
 }
