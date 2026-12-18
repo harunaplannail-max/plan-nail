@@ -525,6 +525,7 @@ module.exports = async (req, res) => {
         const p = page.properties;
         const thumb = getProp(p,'サムネイル');
         const thumbSmall = getPropThumb(p,'サムネイル');
+        const thumbMini = getProp(p,'サムネイル小');
         const materialImages = getPropImages(p,'商材画像');
         const images = [thumb, ...materialImages].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
         return {
@@ -545,7 +546,10 @@ module.exports = async (req, res) => {
           // 新しく上げた(または差し替えた)画像は、Googleの極小サイズ(320px)だと透明部分が黒く
           // 変換されることがある。最近編集したカラーだけ、正しく透過される通常サイズを使う。
           // 古いカラーは軽い極小サイズのまま(全部を通常サイズにするとPLAYなどが重くなるため)。
-          thumbSmall: isRecentlyEdited(page) ? (thumb || thumbSmall) : (thumbSmall || thumb),
+          // サムネイル小(400pxに縮小した専用コピー)が登録されていれば最優先で使う。
+          // ファイル自体が小さいので、=w900指定でも実物がそのまま返り透過も壊れない。
+          // チャート表示はこれで大幅に軽くなる(2026-12-18 Haruna了承で切替え)。
+          thumbSmall: thumbMini || (isRecentlyEdited(page) ? (thumb || thumbSmall) : (thumbSmall || thumb)),
           material: materialImages[0] || '',
           images: images,
           mood: getProp(p,'ムード'),
