@@ -6830,6 +6830,41 @@ const playBgState = { cache: {}, current: '' };
 const PLAY_BG_DIM = { dark: 0.12, feminine: 0.06, 'aqua-splash': 0 }; // カテゴリ別の暗さ(指定なしは0.32)
 // リポジトリに置けないカテゴリ背景は外部URLで指定する(Drive直リンク)
 const PLAY_BG_URL = { 'aqua-splash': 'https://lh3.googleusercontent.com/d/1DeUrf1iBk9z591BnGpVVXUHRqlODbvwR=w1080-rp' };
+// 背景画像の中で「最初だけモチーフを置かない」エリア(合成画像内のpx座標)。
+// AQUA SPLASHのパントーンカード: 画像1080x2340内で x513-995 / y1412-2170 (2026-12-18 Haruna指示)
+const PLAY_BG_AVOID = { 'aqua-splash': { iw: 1080, ih: 2340, x: 513, y: 1412, w: 482, h: 758 } };
+// 背景は cover で敷かれるので、同じ計算で画面上の矩形に直す
+function scatterAvoidRect(W, H) {
+  const a = PLAY_BG_AVOID[playBgState.current];
+  if (!a || !W || !H) return null;
+  const s = Math.max(W / a.iw, H / a.ih);
+  const ox = (W - a.iw * s) / 2, oy = (H - a.ih * s) / 2;
+  return { x: ox + a.x * s, y: oy + a.y * s, w: a.w * s, h: a.h * s };
+}
+function scatterHitsAvoid(x, y, r, rect) {
+  if (!rect) return false;
+  const nx = Math.max(rect.x, Math.min(x, rect.x + rect.w));
+  const ny = Math.max(rect.y, Math.min(y, rect.y + rect.h));
+  const dx = x - nx, dy = y - ny;
+  return dx * dx + dy * dy < r * r;
+}
+// カテゴリ切替時、表示対象のうち避けエリアに重なっているものだけを空いた場所へ移す
+function nudgeScatterOffAvoid() {
+  const overlay = document.getElementById('svOverlay');
+  if (!overlay || !scatterBodies.length) return;
+  const rect = scatterAvoidRect(overlay.clientWidth, overlay.clientHeight);
+  if (!rect) return;
+  scatterBodies.forEach((body, i) => {
+    if (!scatterTarget[i] || !body) return;
+    const r = (scatterRadii[i] || 30) + 4;
+    if (!scatterHitsAvoid(body.position.x, body.position.y, r, rect)) return;
+    for (let t = 0; t < 14; t++) {
+      const x = 30 + Math.random() * Math.max(1, overlay.clientWidth - 60);
+      const y = 30 + Math.random() * Math.max(1, overlay.clientHeight - 110);
+      if (!scatterHitsAvoid(x, y, r, rect)) { Matter.Body.setPosition(body, { x, y }); break; }
+    }
+  });
+}
 function applyPlayBg(tag) {
   const el = document.getElementById('svBgTag');
   if (!el) return;
@@ -6882,6 +6917,7 @@ function buildScatterMoodBar(initialMood) {
       document.querySelectorAll('.sv-mood-btn').forEach(b => b.classList.toggle('active', b.textContent===mood));
       updateScatterMood();
       applyPlayBg(mood);
+      nudgeScatterOffAvoid();
       centerActiveInRail(bar, true);
       if (mood === 'AQUA SPLASH' && scatterSourceFilter !== 'all') setScatterSource('all');
     };
@@ -7106,10 +7142,17 @@ function initScatterPhysics() {
   const spawnW = W * spawnFrac, spawnH = (H-80) * spawnFrac;
   const spawnOffsetX = (W - spawnW) / 2, spawnOffsetY = (H-80 - spawnH) / 2;
 
+  const avoidRect = scatterAvoidRect(W, H);
   scatterBodies = scatterItems.map((item, i) => {
     const margin = maxR+10;
-    const x = spawnOffsetX + margin + Math.random()*Math.max(1, spawnW-margin*2);
-    const y = spawnOffsetY + margin + Math.random()*Math.max(1, spawnH-margin*2);
+    let x = spawnOffsetX + margin + Math.random()*Math.max(1, spawnW-margin*2);
+    let y = spawnOffsetY + margin + Math.random()*Math.max(1, spawnH-margin*2);
+    // 背景にカード等の絵があるカテゴリでは、最初だけその上に置かない(その後は通常通り)
+    for (let t = 0; avoidRect && t < 14; t++) {
+      if (!scatterHitsAvoid(x, y, scatterRadii[i] + 4, avoidRect)) break;
+      x = spawnOffsetX + margin + Math.random()*Math.max(1, spawnW-margin*2);
+      y = spawnOffsetY + margin + Math.random()*Math.max(1, spawnH-margin*2);
+    }
     // サイズに応じて「軽くてよく弾む(小さいパーツ)」〜「重くて弾みにくい(アートの多いデザインチップ)」を決める。
     // t=0が一番小さい・t=1が一番大きいものとして正規化。
     // デザインチップ/カラーは見た目の大きさが横並びで同じ(=サイズ差がない)ため、
