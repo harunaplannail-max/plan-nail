@@ -2907,7 +2907,9 @@ function initPartsWindow() {
       if (!rec) return;
       const SW = 62, SH = 84;
       const bw = Math.max(0.02, rec.r - rec.l), bh = Math.max(0.02, rec.b - rec.t);
-      const imgH = Math.min(1100, SH * 0.94 / bh);
+      // 縦・横どちらにもはみ出さない範囲で最大化する(四角い被写体を縦基準だけで
+      // 拡げると左右がスウォッチからはみ出して切れるため、横基準と小さい方を取る)
+      const imgH = Math.min(1100, SH * 0.94 / bh, (SW * 0.92 / bw) * (rec.nh / rec.nw));
       const imgW = imgH * (rec.nw / rec.nh);
       const left = (SW - bw * imgW) / 2 - rec.l * imgW;
       const top = (SH - bh * imgH) / 2 - rec.t * imgH;
