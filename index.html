@@ -27,7 +27,13 @@ body{color:var(--gray-light);font-family:'Inter','Kosugi',sans-serif;font-weight
 #fixedBg{position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(rgba(16,16,19,.68), rgba(16,16,19,.68)), url('assets/images/booking-bg.jpg') center/cover no-repeat;
   /* 光と逆方向にわずかにずれて、壁が奥にある感じ(奥行き)を出す。はみ出し防止に拡大 */
-  transform:scale(1.05) translate(calc(var(--bgx)*1px), calc(var(--bgy)*1px));}
+  transform:scale(1.05) translate(calc(var(--bgx)*1px), calc(var(--bgy)*1px));
+  /* Live壁紙方式(2026-12-19 Haruna): 背景が勝手にゆっくり漂う。許可不要の自動再生のみ。
+     transformとは独立した translate プロパティで動かすので、上の静止オフセットはそのまま生きる。
+     振幅は scale(1.05) の余白(横±約6px)に収まる範囲に抑える */
+  animation:bgDrift 46s ease-in-out infinite alternate;}
+@keyframes bgDrift{from{translate:-5px -6px;}to{translate:5px 6px;}}
+@media (prefers-reduced-motion: reduce){#fixedBg{animation:none;}}
 /* 画面全体にかかる細かいグレイン(実写の粒)。デジタルな平坦さを消す */
 #grainFx{position:fixed;inset:0;z-index:9990;pointer-events:none;opacity:.55;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
