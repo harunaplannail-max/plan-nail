@@ -406,6 +406,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 #colorOverlay .sv-back,#colorOverlay .sv-title,#partsOverlay .sv-back,#partsOverlay .sv-title{color:#222;}
 /* カラーチャートは単独ページ扱い(2026-12-24 Haruna): ホームへ戻るボタンは出さない */
 #colorOverlay .sv-back{display:none;}
+/* 左上のタイトルはPlan旧ロゴ(切り抜き・通常色)に差し替え(2026-12-24 Haruna) */
+#colorOverlay .sv-logo{height:34px;width:auto;display:block;}
 /* スライダーの横に置くALLボタン(チップ列は廃止して画面をすっきりさせる) */
 .cc-hue-row{display:flex;align-items:center;gap:10px;min-width:0;}
 .cc-hue-row .lg-slider{flex:1;}
@@ -1411,7 +1413,7 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
   <div class="sv-bg"></div>
   <div class="sv-topbar">
     <button class="sv-back" onclick="closeColorOverlay()">← BACK</button>
-    <span class="sv-title">COLORS</span>
+    <img class="sv-logo" src="https://lh3.googleusercontent.com/d/1zcqvZ224-sKby98YHRAPHg7FsQzwBt3u=w2000-rp" alt="Plan.nail">
     <button class="collage-top-btn" onclick="openFavorites()" aria-label="お気に入り"><svg viewBox="0 0 24 24"><path d="M12 21.35C7 17 2 12.6 2 8.5 2 5 4.5 3 7.5 3 9.5 3 11 4 12 5.5 13 4 14.5 3 16.5 3 19.5 3 22 5 22 8.5 22 12.6 17 17 12 21.35Z"/></svg><span class="nav-fav-badge"></span></button>
   </div>
   <div class="browse-overlay-body">
