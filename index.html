@@ -3564,6 +3564,9 @@ function renderNewInShelf() {
   const items = notionMaterials
     .filter(m => !scatterIsExcludedCategory(m.category))
     .filter(isNewInItem)
+    // 棚は「本当に新しいもの」だけ: 入荷日の記録か NEW/RESTOCK バッジがあるものに限る。
+    // DB登録日(created)が新しいだけの掘り起こし登録(例: BY-03M ジューンベリー)は載せない (2026-12-24 Haruna)
+    .filter(m => m.arrivalDate || hasBadge(m, 'NEW') || hasBadge(m, 'RESTOCK'))
     .sort((a, b) => daysSince(a.arrivalDate || a.created) - daysSince(b.arrivalDate || b.created))
     .slice(0, 12);
   if (!items.length) { wrap.style.display = 'none'; return; }
