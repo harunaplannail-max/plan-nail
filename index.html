@@ -204,6 +204,9 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .menu-item{flex:0 0 auto;width:96px;cursor:pointer;}
 .menu-swatch{width:96px;aspect-ratio:9/16;border-radius:6px;overflow:hidden;position:relative;background:#222;}
 .menu-swatch img{width:100%;height:100%;object-fit:cover;display:block;}
+/* ── 定額デザイン COMING SOON プレースホルダ ── */
+.archive-soon{flex:0 0 auto;width:250px;max-width:78vw;aspect-ratio:2.2/1;border-radius:6px;background:rgba(0,0,0,.05);border:1px dashed rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;}
+.archive-soon span{font-family:'Special Elite','Kosugi',sans-serif;letter-spacing:.28em;padding-left:.28em;font-size:.78rem;color:#555;}
 .parts-grid{grid-template-columns:repeat(var(--parts-cols,6),1fr);}
 /* ── PARTSチャート:COLORSと同じ「置かれた面」 ──
    面(#242424+グレイン+薄い光)は #colorOverlay と同じ規則を共有。
@@ -3625,6 +3628,8 @@ function renderNewInShelf() {
 }
 
 // 定額デザイン(Planアーカイブ)のカバー。画像はDrive公開フォルダの lh3 直リンク。
+// 定額デザインの公開フラグ。false の間は COMING SOON 表示 (2026-12-24 Haruna)
+const ARCHIVE_LIVE = false;
 const ARCHIVE_ITEMS = [
   { no: 'No.001', name: 'CYBER TRIBAL', price: '¥15,000', img: 'https://lh3.googleusercontent.com/d/1mcWg5ANUOp-_oQOnRVMgIfGj5kb7oc1x=w700-rp' },
   { no: 'No.002', name: 'FLAME', price: '¥15,000', img: 'https://lh3.googleusercontent.com/d/1OdWBTuoTOrbKag_hfNRzDqv-jYX9WhRJ=w700-rp' },
@@ -3633,6 +3638,13 @@ const ARCHIVE_ITEMS = [
 function renderArchiveShelf() {
   const scroller = document.getElementById('archiveScroller');
   if (!scroller || scroller.childElementCount) return;
+  if (!ARCHIVE_LIVE) {
+    const ph = document.createElement('div');
+    ph.className = 'archive-soon';
+    ph.innerHTML = '<span>COMING SOON</span>';
+    scroller.appendChild(ph);
+    return;
+  }
   ARCHIVE_ITEMS.forEach(c => {
     const item = document.createElement('div');
     item.className = 'archive-item';
