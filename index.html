@@ -200,6 +200,10 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .archive-item{flex:0 0 auto;width:118px;cursor:pointer;}
 .archive-swatch{width:118px;aspect-ratio:0.776;border-radius:4px;overflow:hidden;position:relative;background:#111;}
 .archive-swatch img{width:100%;height:100%;object-fit:cover;display:block;}
+/* ── メニュー棚(料金表などの画像カード) ── */
+.menu-item{flex:0 0 auto;width:96px;cursor:pointer;}
+.menu-swatch{width:96px;aspect-ratio:9/16;border-radius:6px;overflow:hidden;position:relative;background:#222;}
+.menu-swatch img{width:100%;height:100%;object-fit:cover;display:block;}
 .parts-grid{grid-template-columns:repeat(var(--parts-cols,6),1fr);}
 /* ── PARTSチャート:COLORSと同じ「置かれた面」 ──
    面(#242424+グレイン+薄い光)は #colorOverlay と同じ規則を共有。
@@ -1355,6 +1359,12 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
     <div class="featured-scroller" id="archiveScroller"></div>
   </div>
 
+  <!-- メニュー: ホームのMENUと同じ画像(料金表・ご予約方法)。タップで拡大表示 -->
+  <div class="featured-shelf" id="menuShelf">
+    <div class="featured-head"><span class="featured-title">MENU</span><span class="newin-shelf-sub">料金・ご予約方法</span></div>
+    <div class="featured-scroller" id="menuScroller"></div>
+  </div>
+
   <!-- POPULAR: 直近30日の閲覧回数で自動集計した人気カラー。人の手での選定は行わない。
        データが少ない期間は新着順で自動的に埋め合わされる(renderFeaturedShelf参照) -->
   <div class="featured-shelf" id="featuredShelf" style="display:none;">
@@ -2397,6 +2407,7 @@ async function loadNotionData() {
     initStatusBars();
     renderNewInShelf();
     renderArchiveShelf();
+    renderMenuShelf();
     bindGlassMotion();
     bindTrendsEmptyTapReset();
     bindAllSwipeBack();
@@ -3637,6 +3648,26 @@ function renderArchiveShelf() {
     label.textContent = c.no + ' ' + c.price;
     item.appendChild(label);
     item.onclick = () => openImgLightbox(c.img);
+    scroller.appendChild(item);
+  });
+}
+
+// メニュー棚: ホームのMENUと同じ画像(menuImages)をそのまま並べる。タップで拡大。
+function renderMenuShelf() {
+  const scroller = document.getElementById('menuScroller');
+  if (!scroller || scroller.childElementCount || typeof menuImages === 'undefined') return;
+  menuImages.forEach(src => {
+    const item = document.createElement('div');
+    item.className = 'menu-item';
+    const sw = document.createElement('div');
+    sw.className = 'menu-swatch';
+    const img = document.createElement('img');
+    img.alt = 'メニュー';
+    img.loading = 'lazy';
+    loadImgWithRetry(img, src, () => { img.remove(); });
+    sw.appendChild(img);
+    item.appendChild(sw);
+    item.onclick = () => openImgLightbox(src);
     scroller.appendChild(item);
   });
 }
