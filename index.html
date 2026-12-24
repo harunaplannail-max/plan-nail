@@ -192,6 +192,10 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .featured-swatch img{width:100%;height:100%;object-fit:contain;display:block;}
 .featured-code{font-family:'Special Elite','Kosugi',sans-serif;font-size:.6rem;color:var(--white);margin-top:6px;text-align:center;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* ── NEW IN棚(チャート内のお知らせ) ── */
+.newin-shelf-sub{font-family:'Kosugi',sans-serif;font-size:.68rem;color:var(--white);opacity:.75;margin-left:10px;letter-spacing:.05em;}
+#colorOverlay .newin-shelf-sub{color:#444;}
+.newin-chip{position:absolute;top:4px;left:4px;z-index:2;font-family:'Kosugi',sans-serif;font-size:.52rem;line-height:1;padding:3px 5px;border-radius:3px;background:rgba(20,20,25,.78);color:#fff;letter-spacing:.04em;}
 .parts-grid{grid-template-columns:repeat(var(--parts-cols,6),1fr);}
 /* ── PARTSチャート:COLORSと同じ「置かれた面」 ──
    面(#242424+グレイン+薄い光)は #colorOverlay と同じ規則を共有。
@@ -1333,6 +1337,13 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
   <div class="browse-overlay-body">
   <section class="pub-section" id="colors">
 
+  <!-- NEW IN: 新色・入荷のお知らせ。QRから入った人がチャートで最初に見る棚。
+       選定条件はホームのNEW INと同じ(isNewInItem)。対象はカラー(商材)のみ、新しい順に最大12件 -->
+  <div class="featured-shelf" id="newInShelf" style="display:none;">
+    <div class="featured-head"><span class="featured-title">NEW IN</span><span class="newin-shelf-sub" id="newInShelfSub"></span></div>
+    <div class="featured-scroller" id="newInScroller"></div>
+  </div>
+
   <!-- POPULAR: 直近30日の閲覧回数で自動集計した人気カラー。人の手での選定は行わない。
        データが少ない期間は新着順で自動的に埋め合わされる(renderFeaturedShelf参照) -->
   <div class="featured-shelf" id="featuredShelf" style="display:none;">
@@ -2373,6 +2384,7 @@ async function loadNotionData() {
     initColorWindow();
     initPartsWindow();
     initStatusBars();
+    renderNewInShelf();
     bindGlassMotion();
     bindTrendsEmptyTapReset();
     bindAllSwipeBack();
@@ -3528,6 +3540,53 @@ function bindTrendsEmptyTapReset() {
     // セクションの背景そのものをタップした時だけ反応させる。
     // 子要素(グリッド・タグ・検索窓など)の上でのタップは無視する。
     if (e.target === section) clearAllTrendsFilters();
+  });
+}
+
+// 「NEW IN」棚(チャート内のお知らせ)を組み立てる。ホームのNEW INと同じ条件
+// (新入荷・再入荷・NEWバッジ、在庫切れ除く)で、カラー(商材)だけを新しい順に最大12件。
+function renderNewInShelf() {
+  const wrap = document.getElementById('newInShelf');
+  const scroller = document.getElementById('newInScroller');
+  if (!wrap || !scroller || !notionMaterials.length) return;
+  const items = notionMaterials
+    .filter(m => !scatterIsExcludedCategory(m.category))
+    .filter(isNewInItem)
+    .sort((a, b) => daysSince(a.arrivalDate || a.created) - daysSince(b.arrivalDate || b.created))
+    .slice(0, 12);
+  if (!items.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  const sub = document.getElementById('newInShelfSub');
+  if (sub) sub.textContent = '新色・入荷のお知らせ';
+  scroller.innerHTML = '';
+  items.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'featured-item';
+    const sw = document.createElement('div');
+    sw.className = 'featured-swatch';
+    const badge = itemBadgeLabel(c);
+    if (badge) {
+      const chip = document.createElement('span');
+      chip.className = 'newin-chip';
+      chip.textContent = badge.text;
+      sw.appendChild(chip);
+    }
+    const gridImg = c.thumbSmall || c.thumb || '';
+    if (gridImg) {
+      const img = document.createElement('img');
+      img.alt = c.name || '';
+      loadImgWithRetry(img, gridImg, () => { sw.style.background = c.css || '#cccccc'; img.remove(); });
+      sw.appendChild(img);
+    } else {
+      sw.style.background = c.css || '#cccccc';
+    }
+    item.appendChild(sw);
+    const label = document.createElement('div');
+    label.className = 'featured-code';
+    breakName(label, c.name, 7.5);
+    item.appendChild(label);
+    item.onclick = () => openColorDetail(c);
+    scroller.appendChild(item);
   });
 }
 
