@@ -3165,10 +3165,19 @@ function isNewArrival(m) { const d = daysSince(m.arrivalDate || m.created); retu
 function isNewRelease(m) { if (!m.releaseDate) return false; const d = daysSince(m.releaseDate); return d >= 0 && d <= NEW_DAYS; }
 function isDiscontinued(m) { return hasBadge(m, '廃盤'); }
 function isOutOfStock(m) { return hasBadge(m, 'OUT') || m.stock === 0; }
-// NEW IN に並べるもの: 新入荷 or 再入荷 or 手動でNEWを付けたもの(在庫切れは除く)。
-// さらに裏付け必須: 入荷日の記録か NEW/RESTOCK バッジがあること。DB登録日(created)が
-// 新しいだけの掘り起こし登録(例: BY-03M ジューンベリー)は数えない (2026-12-24 Haruna)
-function isNewInItem(m) { return (isNewArrival(m) || hasBadge(m, 'RESTOCK') || hasBadge(m, 'NEW')) && !isOutOfStock(m) && (m.arrivalDate || hasBadge(m, 'NEW') || hasBadge(m, 'RESTOCK')); }
+// NEW IN に並べるもの(在庫切れは除く):
+//  - 再入荷(RESTOCKバッジ)はいつでも
+//  - 入荷日が60日以内のもの(メーカー問わず「実際に取った」もの)
+//  - NEWバッジだけで載るのは、最近仕入れてる loade / CLETO のみ。
+//    他メーカーの古いNEWバッジは数えない(取った時に上の入荷日で出る) (2026-12-24 Haruna)
+//  DB登録日(created)が新しいだけの掘り起こし登録(例: BY-03M)も数えない。
+function isNewInItem(m) {
+  if (isOutOfStock(m)) return false;
+  if (hasBadge(m, 'RESTOCK')) return true;
+  if (m.arrivalDate) { const d = daysSince(m.arrivalDate); if (d >= 0 && d <= NEW_DAYS) return true; }
+  if (hasBadge(m, 'NEW') && isTopMaker(m)) return true;
+  return false;
+}
 // カードや詳細の角に出すバッジ(優先順: 在庫切れ → 廃盤 → 残りわずか → 新作 → 再入荷 → 新入荷)
 function itemBadgeLabel(m) {
   if (isOutOfStock(m)) return isDiscontinued(m)
