@@ -286,9 +286,9 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 /* 色別フィルター:既存のセレクトの下に1行。丸い色ドット+系統名。選択中はドットにリングをつけるだけ(ベタ塗りにしない) */
 .cc-color-row{flex-basis:100%;display:flex;flex-direction:column;gap:7px;position:relative;}
 /* カラーバーの下を流れる虹色トラック(参考画像のレインボースライダー)。ボタンは半透明ガラスなので色が透ける */
-.cc-color-track{position:absolute;left:0;right:0;bottom:4px;height:20px;border-radius:999px;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,#eceae6 0%,#333338 12%,#9a7656 24%,#c4242e 36%,#f1a3ba 47%,#ef8a55 58%,#f0d04f 68%,#5da56b 79%,#4a7fc1 89%,#8d6cc0 100%);
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.65),inset 0 -2px 4px rgba(0,0,0,.14),0 4px 14px rgba(31,38,135,.16);}
+.cc-color-track{position:absolute;left:0;right:0;bottom:6px;height:30px;border-radius:999px;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,#f6a8c1 0%,#ef5350 16%,#ff9a3d 33%,#ffd94d 49%,#69c86b 64%,#4aa3d8 80%,#8d6cc0 92%,#e77fc2 100%);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.55),inset 0 -2px 5px rgba(0,0,0,.10),0 6px 16px rgba(31,38,135,.18);}
 .cc-color-bar{display:flex;flex-wrap:nowrap;gap:8px 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px 2px;position:relative;z-index:1;}
 .cc-color-bar::-webkit-scrollbar{display:none;}
 .cc-color-bar .cc-color-btn{flex:0 0 auto;}
@@ -365,13 +365,13 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 #colorOverlay .cc-filter-toggle{color:#222;}
 #colorOverlay .featured-title,#colorOverlay .featured-code{color:#222;}
 /* リキッドグラスボタン (2026-12-24 Haruna指定): すりガラスのカプセル+上端のハイライト+柔らかい影 */
-#colorOverlay .cc-color-btn{color:rgba(30,30,34,.8);padding:6px 13px 6px 8px;border-radius:999px;
-  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.26));
-  -webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);
-  border:1px solid rgba(255,255,255,.65);
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.25),0 6px 18px rgba(31,38,135,.18);}
+#colorOverlay .cc-color-btn{color:rgba(25,25,30,.88);padding:6px 13px 6px 8px;border-radius:999px;
+  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.10));
+  -webkit-backdrop-filter:blur(14px) saturate(2);backdrop-filter:blur(14px) saturate(2);
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.85),inset 0 -1px 1px rgba(255,255,255,.2),0 6px 18px rgba(31,38,135,.16);}
 #colorOverlay .cc-color-btn.active{color:#0c0c0e;
-  background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.55));
+  background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.62));
   box-shadow:inset 0 1px 1px rgba(255,255,255,1),inset 0 -1px 1px rgba(255,255,255,.3),0 8px 22px rgba(31,38,135,.24),0 0 0 1px rgba(255,255,255,.55);}
 #colorOverlay .cc-color-dot{width:13px;height:13px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.18);}
 #colorOverlay .cc-color-btn.active .cc-color-dot{outline-color:rgba(34,34,34,.85);}
