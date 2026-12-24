@@ -1362,7 +1362,7 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
   <section class="pub-section" id="colors">
 
   <!-- NEW IN: 新色・入荷のお知らせ。QRから入った人がチャートで最初に見る棚。
-       選定条件はホームのNEW INと同じ(isNewInItem)。対象はカラー(商材)のみ、新しい順に最大24件 -->
+       選定条件はホームのNEW INと同じ(isNewInItem)。対象はカラー(商材)のみ、新しい順に上限なし(直近3ヶ月) -->
   <div class="featured-shelf" id="newInShelf" style="display:none;">
     <div class="featured-head"><span class="featured-title">NEW IN</span><span class="newin-shelf-sub" id="newInShelfSub"></span></div>
     <div class="featured-scroller" id="newInScroller"></div>
@@ -3179,7 +3179,7 @@ function bindAllSwipeBack() {
 
 // ── 在庫ステータスの判定(新入荷・新作・廃盤など) ──
 // バッジは複数選択できるので「NEW,OUT」のようなカンマ区切りで届く。1つずつ分けて判定する。
-const NEW_DAYS = 60; // 新入荷・新作として扱う日数(2ヶ月)
+const NEW_DAYS = 90; // 新入荷・新作として扱う日数(3ヶ月、2026-12-24 Haruna指定)
 function hasBadge(m, b) {
   return String((m && m.badge) || '').split(',').map(s => s.trim().toUpperCase()).includes(String(b).toUpperCase());
 }
@@ -3595,8 +3595,8 @@ function bindTrendsEmptyTapReset() {
 }
 
 // 「NEW IN」棚(チャート内のお知らせ)を組み立てる。ホームのNEW INと同じ条件
-// (新入荷・再入荷・NEWバッジ、在庫切れ除く)で、カラー(商材)だけを新しい順に最大24件。
-// 上限は余裕を持たせ、同日入荷のシリーズ色が途中で切れないようにする (2026-12-24 Haruna: MG全6色)。
+// (新入荷・再入荷・NEWバッジ、在庫切れ除く)で、カラー(商材)だけを新しい順に上限なし。
+// 期間は NEW_DAYS=90日(直近3ヶ月)。シリーズ色が途中で切れないよう件数上限は付けない (2026-12-24 Haruna)。
 function renderNewInShelf() {
   const wrap = document.getElementById('newInShelf');
   const scroller = document.getElementById('newInScroller');
@@ -3604,8 +3604,7 @@ function renderNewInShelf() {
   const items = notionMaterials
     .filter(m => !scatterIsExcludedCategory(m.category))
     .filter(isNewInItem)
-    .sort((a, b) => (daysSince(a.arrivalDate || a.created) - daysSince(b.arrivalDate || b.created)) || a.name.localeCompare(b.name, 'ja'))
-    .slice(0, 24);
+    .sort((a, b) => (daysSince(a.arrivalDate || a.created) - daysSince(b.arrivalDate || b.created)) || a.name.localeCompare(b.name, 'ja'));
   if (!items.length) { wrap.style.display = 'none'; return; }
   wrap.style.display = '';
   const sub = document.getElementById('newInShelfSub');
