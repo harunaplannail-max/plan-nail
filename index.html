@@ -196,6 +196,10 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .newin-shelf-sub{font-family:'Kosugi',sans-serif;font-size:.68rem;color:var(--white);opacity:.75;margin-left:10px;letter-spacing:.05em;}
 #colorOverlay .newin-shelf-sub{color:#444;}
 .newin-chip{position:absolute;top:4px;left:4px;z-index:2;font-family:'Kosugi',sans-serif;font-size:.52rem;line-height:1;padding:3px 5px;border-radius:3px;background:rgba(20,20,25,.78);color:#fff;letter-spacing:.04em;}
+/* ── 定額デザイン棚(カバー画像の横スクロール) ── */
+.archive-item{flex:0 0 auto;width:118px;cursor:pointer;}
+.archive-swatch{width:118px;aspect-ratio:0.776;border-radius:4px;overflow:hidden;position:relative;background:#111;}
+.archive-swatch img{width:100%;height:100%;object-fit:cover;display:block;}
 .parts-grid{grid-template-columns:repeat(var(--parts-cols,6),1fr);}
 /* ── PARTSチャート:COLORSと同じ「置かれた面」 ──
    面(#242424+グレイン+薄い光)は #colorOverlay と同じ規則を共有。
@@ -1344,6 +1348,13 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
     <div class="featured-scroller" id="newInScroller"></div>
   </div>
 
+  <!-- 定額デザイン: Planアーカイブの確定デザイン(カバー画像)。タップで拡大表示。
+       デザインが増えたら JS の ARCHIVE_ITEMS に足す -->
+  <div class="featured-shelf" id="archiveShelf">
+    <div class="featured-head"><span class="featured-title">定額デザイン</span><span class="newin-shelf-sub">長さだしなし・価格は固定</span></div>
+    <div class="featured-scroller" id="archiveScroller"></div>
+  </div>
+
   <!-- POPULAR: 直近30日の閲覧回数で自動集計した人気カラー。人の手での選定は行わない。
        データが少ない期間は新着順で自動的に埋め合わされる(renderFeaturedShelf参照) -->
   <div class="featured-shelf" id="featuredShelf" style="display:none;">
@@ -2385,6 +2396,7 @@ async function loadNotionData() {
     initPartsWindow();
     initStatusBars();
     renderNewInShelf();
+    renderArchiveShelf();
     bindGlassMotion();
     bindTrendsEmptyTapReset();
     bindAllSwipeBack();
@@ -3586,6 +3598,34 @@ function renderNewInShelf() {
     breakName(label, c.name, 7.5);
     item.appendChild(label);
     item.onclick = () => openColorDetail(c);
+    scroller.appendChild(item);
+  });
+}
+
+// 定額デザイン(Planアーカイブ)のカバー。画像はDrive公開フォルダの lh3 直リンク。
+const ARCHIVE_ITEMS = [
+  { no: 'No.001', name: 'CYBER TRIBAL', price: '¥15,000', img: 'https://lh3.googleusercontent.com/d/1mcWg5ANUOp-_oQOnRVMgIfGj5kb7oc1x=w700-rp' },
+  { no: 'No.002', name: 'FLAME', price: '¥15,000', img: 'https://lh3.googleusercontent.com/d/1OdWBTuoTOrbKag_hfNRzDqv-jYX9WhRJ=w700-rp' },
+  { no: 'No.003', name: 'ANTIQUE ROSE', price: '¥15,000', img: 'https://lh3.googleusercontent.com/d/18mkvgaV4VqbmJwa1oZ2SvRErdqKTlQc1=w700-rp' },
+];
+function renderArchiveShelf() {
+  const scroller = document.getElementById('archiveScroller');
+  if (!scroller || scroller.childElementCount) return;
+  ARCHIVE_ITEMS.forEach(c => {
+    const item = document.createElement('div');
+    item.className = 'archive-item';
+    const sw = document.createElement('div');
+    sw.className = 'archive-swatch';
+    const img = document.createElement('img');
+    img.alt = c.no + ' ' + c.name;
+    loadImgWithRetry(img, c.img, () => { img.remove(); });
+    sw.appendChild(img);
+    item.appendChild(sw);
+    const label = document.createElement('div');
+    label.className = 'featured-code';
+    label.textContent = c.no + ' ' + c.price;
+    item.appendChild(label);
+    item.onclick = () => openImgLightbox(c.img);
     scroller.appendChild(item);
   });
 }
