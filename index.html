@@ -284,7 +284,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .cc-control{display:flex;flex-direction:column;gap:5px;}
 .cc-mini-label{font-family:'Special Elite','Kosugi',sans-serif;font-size:.58rem;letter-spacing:.1em;color:var(--gray-mid);text-transform:uppercase;}
 /* 色別フィルター:既存のセレクトの下に1行。丸い色ドット+系統名。選択中はドットにリングをつけるだけ(ベタ塗りにしない) */
-.cc-color-row{flex-basis:100%;display:flex;flex-direction:column;gap:7px;position:relative;min-width:0;max-width:100%;box-sizing:border-box;}
+.cc-color-row{flex-basis:100%;display:flex;flex-direction:column;gap:7px;position:relative;min-width:0;max-width:100%;box-sizing:border-box;touch-action:pan-y;}
 /* Liquid Glass 色相スライダー (2026-12-24 Haruna仕様): ガラスのトラック+オーロラのフィル+ガラス球ノブ。
    ドラッグで色相が変わり、既存の系統フィルター(ccColorFilter)に連動する */
 .cc-hue-label{font-family:'Special Elite','Kosugi',sans-serif;font-size:.66rem;letter-spacing:.06em;color:rgba(34,34,34,.85);margin-left:8px;}
@@ -821,7 +821,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .browse-overlay{position:fixed;inset:0;z-index:9000;opacity:0;pointer-events:none;transition:opacity .3s;
   display:none;flex-direction:column;background:transparent;}
 .browse-overlay.open{opacity:1;pointer-events:all;}
-.browse-overlay-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.browse-overlay-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 #partsOverlay .browse-overlay-body{overflow-x:hidden;}
 #colorOverlay .browse-overlay-body{overflow-x:hidden;} /* 横揺れ防止 (2026-11-26 Haruna) */
 .browse-overlay-body .pub-section{padding-top:20px;}
@@ -2835,6 +2835,8 @@ function lgInit() {
   };
   s.addEventListener('pointerdown', e => { lgDragging = true; try { s.setPointerCapture(e.pointerId); } catch (_) {} s.classList.add('drag'); setFromEvent(e); e.preventDefault(); });
   s.addEventListener('pointermove', e => { if (lgDragging) setFromEvent(e); });
+  // ドラッグ中はページ側のスクロールへ絶対に漏らさない(iOS Safari対策にtouchmoveも止める)
+  s.addEventListener('touchmove', e => { if (lgDragging) e.preventDefault(); }, { passive: false });
   const end = () => {
     if (!lgDragging) return; lgDragging = false; s.classList.remove('drag');
     // 指を離したら、その系統の真ん中に ease-out で落ち着く
