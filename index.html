@@ -285,10 +285,30 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .cc-mini-label{font-family:'Special Elite','Kosugi',sans-serif;font-size:.58rem;letter-spacing:.1em;color:var(--gray-mid);text-transform:uppercase;}
 /* 色別フィルター:既存のセレクトの下に1行。丸い色ドット+系統名。選択中はドットにリングをつけるだけ(ベタ塗りにしない) */
 .cc-color-row{flex-basis:100%;display:flex;flex-direction:column;gap:7px;position:relative;}
-/* カラーバーの下を流れる虹色トラック(参考画像のレインボースライダー)。ボタンは半透明ガラスなので色が透ける */
-.cc-color-track{position:absolute;left:0;right:0;bottom:6px;height:30px;border-radius:999px;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,#f6a8c1 0%,#ef5350 16%,#ff9a3d 33%,#ffd94d 49%,#69c86b 64%,#4aa3d8 80%,#8d6cc0 92%,#e77fc2 100%);
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.55),inset 0 -2px 5px rgba(0,0,0,.10),0 6px 16px rgba(31,38,135,.18);}
+/* Liquid Glass 色相スライダー (2026-12-24 Haruna仕様): ガラスのトラック+オーロラのフィル+ガラス球ノブ。
+   ドラッグで色相が変わり、既存の系統フィルター(ccColorFilter)に連動する */
+.cc-hue-label{font-family:'Special Elite','Kosugi',sans-serif;font-size:.66rem;letter-spacing:.06em;color:rgba(34,34,34,.85);margin-left:8px;}
+.lg-slider{position:relative;height:38px;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;}
+.lg-track{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:26px;border-radius:999px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.14));
+  -webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);
+  border:1px solid rgba(255,255,255,.6);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.8),inset 0 -2px 4px rgba(255,255,255,.18),0 6px 16px rgba(31,38,135,.14);}
+.lg-fill{position:absolute;inset:0;opacity:0;transition:opacity .35s ease;
+  background:linear-gradient(90deg,#7fd4e6 0%,#7aa8e8 18%,#b18fe0 36%,#f2a0c4 54%,#f7b06a 72%,#f2dd7e 84%,#9edb9a 100%);}
+.lg-slider.on .lg-fill{opacity:.92;}
+.lg-knob{position:absolute;left:50%;top:50%;width:36px;height:36px;border-radius:50%;z-index:2;pointer-events:none;overflow:hidden;
+  transform:translate(-50%,-50%);transition:transform .18s ease-out;
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.98),rgba(255,255,255,.28) 44%,rgba(255,255,255,.10) 72%);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:inset 0 -6px 10px rgba(255,255,255,.28),inset 0 6px 9px rgba(255,255,255,.4),0 8px 20px rgba(31,38,135,.25);}
+.lg-slider.drag .lg-knob{transform:translate(-50%,-50%) scale(1.13);}
+.lg-knob-tint{position:absolute;inset:0;border-radius:50%;opacity:0;transition:opacity .35s ease;
+  background:linear-gradient(90deg,#7fd4e6 0%,#7aa8e8 18%,#b18fe0 36%,#f2a0c4 54%,#f7b06a 72%,#f2dd7e 84%,#9edb9a 100%);}
+.lg-slider.on .lg-knob-tint{opacity:.5;}
+.lg-knob::after{content:'';position:absolute;left:22%;top:10%;width:34%;height:22%;border-radius:50%;background:rgba(255,255,255,.95);filter:blur(1px);transform:rotate(-18deg);}
+.lg-slider.anim .lg-knob{transition:left .38s cubic-bezier(.22,1,.36,1),transform .18s ease-out;}
+.lg-slider.anim .lg-fill{transition:clip-path .38s cubic-bezier(.22,1,.36,1),opacity .35s ease;}
 .cc-color-bar{display:flex;flex-wrap:nowrap;gap:8px 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px 2px;position:relative;z-index:1;}
 .cc-color-bar::-webkit-scrollbar{display:none;}
 .cc-color-bar .cc-color-btn{flex:0 0 auto;}
@@ -1430,10 +1450,13 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
     </div>
     <div class="cc-color-row">
       <div class="cc-color-head">
-        <span class="cc-mini-label">色</span>
+        <span><span class="cc-mini-label">色</span><span class="cc-hue-label" id="ccHueLabel"></span></span>
         <button type="button" class="cc-filter-toggle" id="ccFilterToggle" aria-expanded="false" aria-controls="ccSelects" onclick="toggleCcFilters()">絞り込み ▽</button>
       </div>
-      <div class="cc-color-track" aria-hidden="true"></div>
+      <div class="lg-slider" id="ccHueSlider" role="slider" tabindex="0" aria-label="色相スライダー" aria-valuemin="0" aria-valuemax="360" aria-valuenow="180">
+        <div class="lg-track"><div class="lg-fill" id="ccHueFill"></div></div>
+        <div class="lg-knob" id="ccHueKnob"><div class="lg-knob-tint" id="ccHueKnobTint"></div></div>
+      </div>
       <div class="cc-color-bar" id="ccColorBar"></div>
     </div>
   </div>
@@ -2704,7 +2727,8 @@ function buildColorFamilyBar() {
   const bar = document.getElementById('ccColorBar'); if (!bar) return;
   bar.innerHTML = '';
   const all = { id:'ALL', label:'ALL', dot:'conic-gradient(#c4242e,#ef8a55,#f0d04f,#5da56b,#4a7fc1,#8d6cc0,#f1a3ba,#c4242e)' };
-  [all].concat(COLOR_FAMILIES).forEach(f => {
+  // 色相のある系統(ピンク〜グリーン)は色相スライダー側で選ぶ。チップは ALL と無彩色・ブラウンだけ残す
+  [all].concat(COLOR_FAMILIES.filter(f => ['white', 'black', 'brown'].includes(f.id))).forEach(f => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'cc-color-btn' + (ccColorFilter === f.id ? ' active' : '');
@@ -2718,9 +2742,102 @@ function buildColorFamilyBar() {
       ccColorFilter = (ccColorFilter === f.id || f.id === 'ALL') ? 'ALL' : f.id;
       buildColorFamilyBar();
       renderColorGrids();
+      lgSyncFromFilter();
     };
     bar.appendChild(b);
   });
+}
+
+// ===== Liquid Glass 色相スライダー (2026-12-24) =====
+// 位置(0..1) → 色相: Cyan→Blue→Purple→Pink→Red→Orange→Yellow→Green と滑らかにつなぐ
+const LG_STOPS = [[0, 190], [0.18, 225], [0.36, 270], [0.54, 330], [0.72, 390], [0.84, 415], [1, 480]];
+let lgRatio = 0.5, lgActive = false, lgDragging = false;
+function lgHueAt(r) {
+  for (let i = 1; i < LG_STOPS.length; i++) {
+    if (r <= LG_STOPS[i][0]) {
+      const a = LG_STOPS[i - 1], b = LG_STOPS[i];
+      return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]);
+    }
+  }
+  return 480;
+}
+function lgHslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const to = x => Math.round(255 * x).toString(16).padStart(2, '0');
+  return '#' + to(f(0)) + to(f(8)) + to(f(4));
+}
+// その位置の色相は、既存の系統判定(colorFamilyOf)にそのまま通して系統に変換する
+function lgFamilyAt(r) { return colorFamilyOf(lgHslToHex(lgHueAt(r) % 360, 55, 52)); }
+function lgFamilyCenter(fam) {
+  let min = null, max = null;
+  for (let r = 0; r <= 1.0001; r += 0.002) {
+    if (lgFamilyAt(Math.min(r, 1)) === fam) { if (min === null) min = r; max = r; }
+  }
+  return min === null ? null : (min + max) / 2;
+}
+function lgUpdateLabel() {
+  const el = document.getElementById('ccHueLabel'); if (!el) return;
+  if (ccColorFilter === 'ALL') { el.textContent = ''; return; }
+  const f = COLOR_FAMILIES.find(x => x.id === ccColorFilter);
+  el.textContent = f ? '— ' + f.label : '';
+}
+function lgRender(anim) {
+  const s = document.getElementById('ccHueSlider'); if (!s) return;
+  const k = document.getElementById('ccHueKnob'), f = document.getElementById('ccHueFill'), t = document.getElementById('ccHueKnobTint');
+  const W = s.clientWidth; if (!W) return;
+  const x = Math.max(18, Math.min(W - 18, lgRatio * W));
+  if (anim) { s.classList.add('anim'); setTimeout(() => s.classList.remove('anim'), 430); }
+  k.style.left = x + 'px';
+  f.style.clipPath = 'inset(0 ' + Math.max(0, W - x) + 'px 0 0)';
+  t.style.backgroundSize = W + 'px 100%';
+  t.style.backgroundPosition = (-(x - 18)) + 'px 0';
+  const hue = Math.round(lgHueAt(lgRatio) % 360);
+  k.style.boxShadow = 'inset 0 -6px 10px rgba(255,255,255,.28),inset 0 6px 9px rgba(255,255,255,.4),0 8px 20px rgba(31,38,135,.25),0 0 18px hsla(' + hue + ',85%,68%,.5)';
+  s.setAttribute('aria-valuenow', hue);
+  s.classList.toggle('on', lgActive);
+}
+// チップ側でフィルターが変わったときにスライダー表示を合わせる
+function lgSyncFromFilter() {
+  if (ccColorFilter === 'ALL') { lgActive = false; lgRatio = 0.5; lgRender(true); }
+  else if (['white', 'black', 'brown'].includes(ccColorFilter)) { lgActive = false; lgRender(false); }
+  else { lgActive = true; const c = lgFamilyCenter(ccColorFilter); if (c !== null) lgRatio = c; lgRender(true); }
+  lgUpdateLabel();
+}
+function lgInit() {
+  const s = document.getElementById('ccHueSlider'); if (!s || s.dataset.init) return; s.dataset.init = '1';
+  const setFromEvent = e => {
+    const r = s.getBoundingClientRect(); if (!r.width) return;
+    lgRatio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const fam = lgFamilyAt(lgRatio);
+    if (fam) {
+      lgActive = true;
+      if (fam !== ccColorFilter) { ccColorFilter = fam; buildColorFamilyBar(); renderColorGrids(); lgUpdateLabel(); }
+    }
+    lgRender(false);
+  };
+  s.addEventListener('pointerdown', e => { lgDragging = true; try { s.setPointerCapture(e.pointerId); } catch (_) {} s.classList.add('drag'); setFromEvent(e); e.preventDefault(); });
+  s.addEventListener('pointermove', e => { if (lgDragging) setFromEvent(e); });
+  const end = () => {
+    if (!lgDragging) return; lgDragging = false; s.classList.remove('drag');
+    // 指を離したら、その系統の真ん中に ease-out で落ち着く
+    if (lgActive) { const c = lgFamilyCenter(ccColorFilter); if (c !== null) lgRatio = c; }
+    lgRender(true);
+  };
+  s.addEventListener('pointerup', end);
+  s.addEventListener('pointercancel', end);
+  s.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault();
+    lgRatio = Math.max(0, Math.min(1, lgRatio + (e.key === 'ArrowRight' ? 0.04 : -0.04)));
+    const fam = lgFamilyAt(lgRatio);
+    if (fam) { lgActive = true; if (fam !== ccColorFilter) { ccColorFilter = fam; buildColorFamilyBar(); renderColorGrids(); lgUpdateLabel(); } }
+    lgRender(false);
+  });
+  const ov = document.getElementById('colorOverlay');
+  if (ov) new MutationObserver(() => lgRender(false)).observe(ov, { attributes: true, attributeFilter: ['class', 'style'] });
+  window.addEventListener('resize', () => lgRender(false));
+  lgRender(false);
 }
 
 function setColorCols(n) {
@@ -6223,6 +6340,7 @@ function buildColorFilters() {
     renderColorGrids();
   };
   buildColorFamilyBar();
+  lgInit();
 }
 
 // ── パーツチャート ──
