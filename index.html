@@ -3165,8 +3165,10 @@ function isNewArrival(m) { const d = daysSince(m.arrivalDate || m.created); retu
 function isNewRelease(m) { if (!m.releaseDate) return false; const d = daysSince(m.releaseDate); return d >= 0 && d <= NEW_DAYS; }
 function isDiscontinued(m) { return hasBadge(m, '廃盤'); }
 function isOutOfStock(m) { return hasBadge(m, 'OUT') || m.stock === 0; }
-// NEW IN に並べるもの: 新入荷 or 再入荷 or 手動でNEWを付けたもの(在庫切れは除く)
-function isNewInItem(m) { return (isNewArrival(m) || hasBadge(m, 'RESTOCK') || hasBadge(m, 'NEW')) && !isOutOfStock(m); }
+// NEW IN に並べるもの: 新入荷 or 再入荷 or 手動でNEWを付けたもの(在庫切れは除く)。
+// さらに裏付け必須: 入荷日の記録か NEW/RESTOCK バッジがあること。DB登録日(created)が
+// 新しいだけの掘り起こし登録(例: BY-03M ジューンベリー)は数えない (2026-12-24 Haruna)
+function isNewInItem(m) { return (isNewArrival(m) || hasBadge(m, 'RESTOCK') || hasBadge(m, 'NEW')) && !isOutOfStock(m) && (m.arrivalDate || hasBadge(m, 'NEW') || hasBadge(m, 'RESTOCK')); }
 // カードや詳細の角に出すバッジ(優先順: 在庫切れ → 廃盤 → 残りわずか → 新作 → 再入荷 → 新入荷)
 function itemBadgeLabel(m) {
   if (isOutOfStock(m)) return isDiscontinued(m)
@@ -3564,9 +3566,6 @@ function renderNewInShelf() {
   const items = notionMaterials
     .filter(m => !scatterIsExcludedCategory(m.category))
     .filter(isNewInItem)
-    // 棚は「本当に新しいもの」だけ: 入荷日の記録か NEW/RESTOCK バッジがあるものに限る。
-    // DB登録日(created)が新しいだけの掘り起こし登録(例: BY-03M ジューンベリー)は載せない (2026-12-24 Haruna)
-    .filter(m => m.arrivalDate || hasBadge(m, 'NEW') || hasBadge(m, 'RESTOCK'))
     .sort((a, b) => daysSince(a.arrivalDate || a.created) - daysSince(b.arrivalDate || b.created))
     .slice(0, 12);
   if (!items.length) { wrap.style.display = 'none'; return; }
