@@ -396,6 +396,19 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 #colorOverlay .sv-bg,#partsOverlay .sv-bg{background:#c5c7cb url('https://lh3.googleusercontent.com/d/1fsjBdxYuzzTR1NpxXX3yAi-5ckmVvS1o=w1200-rp') center/cover no-repeat;filter:brightness(.93);}
 #colorOverlay .sv-topbar,#partsOverlay .sv-topbar{background:linear-gradient(to bottom,rgba(255,255,255,.35),transparent);}
 #colorOverlay .sv-back,#colorOverlay .sv-title,#partsOverlay .sv-back,#partsOverlay .sv-title{color:#222;}
+/* カラーチャートは単独ページ扱い(2026-12-24 Haruna): ホームへ戻るボタンは出さない */
+#colorOverlay .sv-back{display:none;}
+/* スライダーの横に置くALLボタン(チップ列は廃止して画面をすっきりさせる) */
+.cc-hue-row{display:flex;align-items:center;gap:10px;min-width:0;}
+.cc-hue-row .lg-slider{flex:1;}
+.cc-all-btn{flex:0 0 auto;font-family:'Special Elite','Kosugi',sans-serif;font-size:.72rem;letter-spacing:.08em;
+  color:rgba(25,25,30,.85);padding:9px 16px;border-radius:999px;cursor:pointer;
+  background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.18));
+  -webkit-backdrop-filter:blur(14px) saturate(1.8);backdrop-filter:blur(14px) saturate(1.8);
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -2px 5px rgba(255,255,255,.22),0 6px 16px rgba(31,38,135,.16);}
+.cc-all-btn.active{color:#0c0c0e;background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(255,255,255,.5));
+  box-shadow:inset 0 1px 1px rgba(255,255,255,1),inset 0 -2px 5px rgba(255,255,255,.3),0 6px 18px rgba(31,38,135,.22);}
 #colorOverlay .cc-mini-label,#partsOverlay .cc-mini-label{color:#444;}
 #colorOverlay .cc-filter-toggle{color:#222;}
 #colorOverlay .featured-title,#colorOverlay .featured-code{color:#222;}
@@ -1468,11 +1481,13 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
         <span><span class="cc-mini-label">色</span><span class="cc-hue-label" id="ccHueLabel"></span></span>
         <button type="button" class="cc-filter-toggle" id="ccFilterToggle" aria-expanded="false" aria-controls="ccSelects" onclick="toggleCcFilters()">絞り込み ▽</button>
       </div>
-      <div class="lg-slider" id="ccHueSlider" role="slider" tabindex="0" aria-label="色相スライダー" aria-valuemin="0" aria-valuemax="360" aria-valuenow="180">
-        <div class="lg-track"><div class="lg-grad"></div><div class="lg-fill" id="ccHueFill"></div></div>
-        <div class="lg-knob" id="ccHueKnob"><div class="lg-knob-tint" id="ccHueKnobTint"></div></div>
+      <div class="cc-hue-row">
+        <div class="lg-slider" id="ccHueSlider" role="slider" tabindex="0" aria-label="色相スライダー" aria-valuemin="0" aria-valuemax="360" aria-valuenow="180">
+          <div class="lg-track"><div class="lg-grad"></div><div class="lg-fill" id="ccHueFill"></div></div>
+          <div class="lg-knob" id="ccHueKnob"><div class="lg-knob-tint" id="ccHueKnobTint"></div></div>
+        </div>
+        <button type="button" class="cc-all-btn active" id="ccAllBtn" onclick="ccResetColorFilter()">ALL</button>
       </div>
-      <div class="cc-color-bar" id="ccColorBar"></div>
     </div>
   </div>
 
@@ -2793,10 +2808,23 @@ function lgFamilyCenter(fam) {
   return min === null ? null : (min + max) / 2;
 }
 function lgUpdateLabel() {
-  const el = document.getElementById('ccHueLabel'); if (!el) return;
+  const el = document.getElementById('ccHueLabel');
+  const ab = document.getElementById('ccAllBtn');
+  if (ab) ab.classList.toggle('active', ccColorFilter === 'ALL');
+  if (!el) return;
   if (ccColorFilter === 'ALL') { el.textContent = ''; return; }
   const f = COLOR_FAMILIES.find(x => x.id === ccColorFilter);
   el.textContent = f ? '— ' + f.label : '';
+}
+// ALLボタン: 絞り込みを解除してノブを中央へ戻す
+function ccResetColorFilter() {
+  ccColorFilter = 'ALL';
+  lgActive = false;
+  lgRatio = 0.5;
+  buildColorFamilyBar();
+  renderColorGrids();
+  lgUpdateLabel();
+  lgRender(true);
 }
 function lgRender(anim) {
   const s = document.getElementById('ccHueSlider'); if (!s) return;
