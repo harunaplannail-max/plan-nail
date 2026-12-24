@@ -284,8 +284,12 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 .cc-control{display:flex;flex-direction:column;gap:5px;}
 .cc-mini-label{font-family:'Special Elite','Kosugi',sans-serif;font-size:.58rem;letter-spacing:.1em;color:var(--gray-mid);text-transform:uppercase;}
 /* 色別フィルター:既存のセレクトの下に1行。丸い色ドット+系統名。選択中はドットにリングをつけるだけ(ベタ塗りにしない) */
-.cc-color-row{flex-basis:100%;display:flex;flex-direction:column;gap:7px;}
-.cc-color-bar{display:flex;flex-wrap:nowrap;gap:8px 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px 2px;}
+.cc-color-row{flex-basis:100%;display:flex;flex-direction:column;gap:7px;position:relative;}
+/* カラーバーの下を流れる虹色トラック(参考画像のレインボースライダー)。ボタンは半透明ガラスなので色が透ける */
+.cc-color-track{position:absolute;left:0;right:0;bottom:4px;height:20px;border-radius:999px;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,#eceae6 0%,#333338 12%,#9a7656 24%,#c4242e 36%,#f1a3ba 47%,#ef8a55 58%,#f0d04f 68%,#5da56b 79%,#4a7fc1 89%,#8d6cc0 100%);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.65),inset 0 -2px 4px rgba(0,0,0,.14),0 4px 14px rgba(31,38,135,.16);}
+.cc-color-bar{display:flex;flex-wrap:nowrap;gap:8px 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px 2px;position:relative;z-index:1;}
 .cc-color-bar::-webkit-scrollbar{display:none;}
 .cc-color-bar .cc-color-btn{flex:0 0 auto;}
 /* COLORSフィルターの折りたたみ:通常は色チップの行と「絞り込み」だけ見せ、
@@ -360,9 +364,16 @@ nav{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;justify-content
 #colorOverlay .cc-mini-label,#partsOverlay .cc-mini-label{color:#444;}
 #colorOverlay .cc-filter-toggle{color:#222;}
 #colorOverlay .featured-title,#colorOverlay .featured-code{color:#222;}
-#colorOverlay .cc-color-btn{color:rgba(34,34,34,.72);background:rgba(255,255,255,.5);padding:4px 10px 4px 6px;border-radius:999px;}
-#colorOverlay .cc-color-btn.active{color:#111;background:rgba(255,255,255,.78);}
-#colorOverlay .cc-color-dot{box-shadow:inset 0 0 0 1px rgba(0,0,0,.22);}
+/* リキッドグラスボタン (2026-12-24 Haruna指定): すりガラスのカプセル+上端のハイライト+柔らかい影 */
+#colorOverlay .cc-color-btn{color:rgba(30,30,34,.8);padding:6px 13px 6px 8px;border-radius:999px;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.26));
+  -webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.25),0 6px 18px rgba(31,38,135,.18);}
+#colorOverlay .cc-color-btn.active{color:#0c0c0e;
+  background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.55));
+  box-shadow:inset 0 1px 1px rgba(255,255,255,1),inset 0 -1px 1px rgba(255,255,255,.3),0 8px 22px rgba(31,38,135,.24),0 0 0 1px rgba(255,255,255,.55);}
+#colorOverlay .cc-color-dot{width:13px;height:13px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.18);}
 #colorOverlay .cc-color-btn.active .cc-color-dot{outline-color:rgba(34,34,34,.85);}
 #colorOverlay .tab-select,#partsOverlay .tab-select{color:#222;background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.12);
   box-shadow:0 4px 14px rgba(40,42,52,.16), inset 0 1px 1px rgba(255,255,255,.7);}
@@ -1422,6 +1433,7 @@ textarea{resize:vertical;min-height:68px;line-height:1.6;}
         <span class="cc-mini-label">色</span>
         <button type="button" class="cc-filter-toggle" id="ccFilterToggle" aria-expanded="false" aria-controls="ccSelects" onclick="toggleCcFilters()">絞り込み ▽</button>
       </div>
+      <div class="cc-color-track" aria-hidden="true"></div>
       <div class="cc-color-bar" id="ccColorBar"></div>
     </div>
   </div>
